@@ -1,0 +1,538 @@
+using System.Text;
+
+// Builds all CHR graphics, the race-screen nametables and lookup tables.
+static class Gfx
+{
+    // ---------------------------------------------------------------- tiles
+    public class Tile
+    {
+        public byte[] p = new byte[64]; // color index 0..3 per pixel
+        public string Key() => Convert.ToBase64String(p);
+        public byte[] Encode()
+        {
+            var b = new byte[16];
+            for (int y = 0; y < 8; y++)
+                for (int x = 0; x < 8; x++)
+                {
+                    int c = p[y * 8 + x];
+                    if ((c & 1) != 0) b[y] |= (byte)(0x80 >> x);
+                    if ((c & 2) != 0) b[y + 8] |= (byte)(0x80 >> x);
+                }
+            return b;
+        }
+    }
+
+    static byte[] chr = new byte[131072];
+    static void PutTile(int bank1k, int index, Tile t)
+    {
+        Array.Copy(t.Encode(), 0, chr, bank1k * 1024 + index * 16, 16);
+    }
+
+    // ---------------------------------------------------------------- font
+    static int[][] Glyphs()
+    {
+        string[] g = {
+            "00000000000000","04040404040004","0A0A0000000000","0A1F0A0A1F0A00","040F140E051E04","18190204081303","0C121408151209","04040000000000",
+            "02040808080402","08040202020408","0004150E150400","0004041F040400","00000000060204","0000001F000000","00000000000606","00010204081000",
+            "0E11131519110E","040C040404040E","0E11010204081F","1F02040201110E","02060A121F0202","1F101E0101110E","0608101E11110E","1F010204080808",
+            "0E11110E11110E","0E11110F01020C","000C0C000C0C00","000C0C000C0408","02040810080402","00001F001F0000","08040201020408","0E110102040004",
+            "0E11010D15150E","0E1111111F1111","1E11111E11111E","0E11101010110E","1C121111111 21C".Replace(" ",""),"1F10101E10101F","1F10101E101010","0E111017111 10F".Replace(" ",""),
+            "1111111F111111","0E04040404040E","07020202021 20C".Replace(" ",""),"11121418141211","1010101010101F","111B1515111111","11111915131111","0E11111111110E",
+            "1E11111E101010","0E11111115120D","1E11111E141211","0F10100E01011E","1F040404040404","1111111111110E","1111111111 0A04".Replace(" ",""),"11111115151 50A".Replace(" ",""),
+            "11110A040A1111","1111110A040404","1F01020408101F","0E08080808080E","00100804020100","0E02020202020E","040A1100000000","0000000000001F"
+        };
+        var r = new int[64][];
+        for (int i = 0; i < 64; i++)
+        {
+            string s = g[i];
+            if (s.Length != 14) throw new Exception($"glyph {i} len {s.Length}: {s}");
+            r[i] = new int[7];
+            for (int k = 0; k < 7; k++) r[i][k] = Convert.ToInt32(s.Substring(k * 2, 2), 16);
+        }
+        return r;
+    }
+
+    static Tile GlyphTile(int[] rows, int color, bool bold = true)
+    {
+        var t = new Tile();
+        for (int y = 0; y < 7; y++)
+            for (int x = 0; x < 5; x++)
+                if ((rows[y] & (0x10 >> x)) != 0)
+                {
+                    t.p[y * 8 + x + 1] = (byte)color;
+                    if (bold) t.p[y * 8 + x + 2] = (byte)color;
+                }
+        return t;
+    }
+
+    // ---------------------------------------------------------------- sprites
+    static readonly string[] CarArt = {
+        "................................",
+        "..wwwwwwwwwwwwwwwwwwwwwwwwwwww..",
+        "..cccccccccccccccccccccccccccc..",
+        "..cccccccccccccccccccccccccccc..",
+        "..ckkkkkkkkkkkkkkkkkkkkkkkkkkc..",
+        "..ck..........kwwk..........kc..",
+        "..ck..........kwwk..........kc..",
+        "..kk.........kwwwwk.........kk..",
+        ".............kwkkwk.............",
+        ".............kwwwwk.............",
+        "............kkkkkkkk............",
+        "...........cckkkkkkcc...........",
+        "...........cccwwwwccc...........",
+        "..kkkkkk...cccccccccc...kkkkkk..",
+        ".kkkkkkkk..cccccccccc..kkkkkkkk.",
+        "kkkkkkkkkk.cccwwwwccc.kkkkkkkkkk",
+        "kwkkkkkkwk.cccccccccc.kwkkkkkkwk",
+        "kwkkkkkkwk.cccccccccc.kwkkkkkkwk",
+        "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "kwkkkkkkwkkkccwwwwcckkkwkkkkkkwk",
+        "kwkkkkkkwk..cccccccc..kwkkkkkkwk",
+        "kkkkkkkkkk..cwwwwwwc..kkkkkkkkkk",
+        "kwkkkkkkwk............kwkkkkkkwk",
+        "kwkkkkkkwk............kwkkkkkkwk",
+        "kkkkkkkkkk............kkkkkkkkkk",
+        "kwkkkkkkwk............kwkkkkkkwk",
+        "kwkkkkkkwk............kwkkkkkkwk",
+        "kkkkkkkkkk............kkkkkkkkkk",
+        "kwkkkkkkwk............kwkkkkkkwk",
+        "kkkkkkkkkk............kkkkkkkkkk",
+        ".kkkkkkkk..............kkkkkkkk.",
+        "..kkkkkk................kkkkkk..",
+    };
+
+    static readonly string[][] FlameArt = {
+        new[]{ "........","........","...r....","...r....","..ror...","..ror...","..ror...","..oyo...",".roywor.",".royyor.","..oyyo..","..owwo..","...ww...","...ww...","........","........" },
+        new[]{ "....r...","...rr...","...ror..","..roor..","..roor..",".rooyor.",".roywor.",".royyor.",".royyor.","..oyyo..","..owwo..","..owwo..","...ww...","...ww...","........","........" },
+        new[]{ "........","........","........","........","...r....","..ror...","..ror...","..oyo...","..oyo...","..oyo...","..owo...","..owo...","...w....","...w....","........","........" },
+    };
+    static readonly string[][] SmokeArt = {
+        new[]{ "........","..ww....",".wwww...",".wwwww..","wwwwwww.","wwwwwwww","wwwwwww.",".wwwwww.","..wwww..","...ww...","......w.",".....www","....wwww","....wwww",".....ww.","........" },
+        new[]{ "...ww...","..wwww..",".wwwwww.","wwwwwwww","wwww.www","wwwwwwww",".wwwwww.","..wwww..","........","..www...",".wwwww..","wwwwwww.","wwwwwwww",".wwwwww.","..wwww..","........" },
+        new[]{ "........","........",".w...w..","www.www.",".wwwww..","..www...",".wwwww..","wwwwwww.","w.www.w.","..www...",".wwwww..","wwwwwww.",".wwwww..","..w.w...","........","........" },
+    };
+    // parachute, 16x16 (white/red stripes, w=1, y=2(orange) r=3)
+    static readonly string[] ChuteArt = {
+        "......wwww......",
+        "...wwwrrrrwww...",
+        "..wrrrwwwwrrrw..",
+        ".wwwwrrrrrrwwww.",
+        "wrrrrwwwwwwrrrrw",
+        "wwwwwrrrrrrwwwww",
+        "w.w..w....w..w.w",
+        ".w...w....w...w.",
+        ".w....w..w....w.",
+        "..w...w..w...w..",
+        "..w....ww....w..",
+        "...w...ww...w...",
+        "....w..ww..w....",
+        ".....w.ww.w.....",
+        "......wwww......",
+        ".......ww.......",
+    };
+
+    static int ArtColor(char ch) => ch switch
+    {
+        'k' => 1, 'c' => 2, 'w' => 3, '.' => 0, _ => 0
+    };
+    static int FxColor(char ch) => ch switch
+    {
+        'w' => 1, 'y' => 1, 'o' => 2, 'r' => 3, _ => 0
+    };
+
+    // write one 8x16 sprite (pair k) from a pixel getter
+    static void PutSprite16(int pair, Func<int, int, int> px)
+    {
+        var top = new Tile(); var bot = new Tile();
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++)
+            {
+                top.p[y * 8 + x] = (byte)px(x, y);
+                bot.p[y * 8 + x] = (byte)px(x, y + 8);
+            }
+        PutTile(74, pair * 2, top);
+        PutTile(74, pair * 2 + 1, bot);
+    }
+
+    static int CarPx(int x, int y) => (x < 0 || y < 0 || x >= 32 || y >= 32) ? 0 : ArtColor(CarArt[y][x]);
+
+    // scaled car: w x h pixels, sample from 32x32
+    static int ScaledCar(int x, int y, int w, int h)
+    {
+        if (x >= w || y >= h || x < 0 || y < 0) return 0;
+        // majority-ish sampling: take the center sample of the source box
+        int sx = (int)((x + 0.5) * 32 / w), sy = (int)((y + 0.5) * 32 / h);
+        return CarPx(sx, sy);
+    }
+
+    // bulb drawing for the christmas tree sprites
+    static void Bulb(int[,] img, int cx, int cy, int color, int rad = 3)
+    {
+        for (int y = -rad; y < rad; y++)
+            for (int x = -rad; x < rad; x++)
+            {
+                double dx = x + 0.5, dy = y + 0.5;
+                if (dx * dx + dy * dy <= rad * rad)
+                {
+                    int px = cx + x, py = cy + y;
+                    if (px >= 0 && px < 8 && py >= 0 && py < 16) img[px, py] = color;
+                }
+            }
+    }
+
+    // ---------------------------------------------------------------- track
+    // scene: track rows r = 0..63 below horizon, picture x 0..511 (VP at 256)
+    const double WallX = 80, WallH = 16, CamH = 64;
+    const double StripeLen = 107;            // world units per stripe (=16 ft)
+    const double PhaseLen = 2 * StripeLen / 8;
+
+    static int TrackPixel(int x, int r, int phase, int mode)
+    {
+        double rs = r + 0.5;
+        double dx = x + 0.5 - 256;
+        double Xf = dx * CamH / rs;
+        if (Math.Abs(Xf) <= WallX)
+        {
+            double ax = Math.Abs(Xf);
+            if (mode == 1) return 3;                        // white starting line
+            if (mode == 2) return (((x >> 2) + (r >> 1)) & 1) == 0 ? 3 : 0;   // checkered finish
+            if (mode == 3) { int h = Gravel[(r & 7) * 8 + (x & 7)]; return h; } // sand trap
+            if (ax < 3.2) return 3;                         // center line
+            double local = Math.Abs(ax - 40);               // from lane center
+            if (Math.Abs(local - 12) < 6.0) return 1;       // tire groove
+            return 2;                                       // asphalt
+        }
+        double zw = WallX * 64 / Math.Abs(dx);
+        double Y = CamH - rs * WallX / Math.Abs(dx);
+        if (Y <= WallH)
+        {
+            if (Y > WallH - 2.5) return 3;                  // white wall cap
+            if (zw > 1600) return 2;                        // far: solid
+            double s = (zw + phase * PhaseLen) / StripeLen;
+            int st = (int)Math.Floor(s) & 1;
+            return st == 0 ? 3 : 1;
+        }
+        return 0;
+    }
+
+    // speckled gravel pattern for the sand trap (colours 1..3)
+    static readonly int[] Gravel = {
+        2,1,2,2,3,2,2,1, 2,2,3,2,2,1,2,2, 1,2,2,2,2,2,3,2, 2,3,2,1,2,2,2,2,
+        2,2,2,2,1,2,2,3, 3,2,1,2,2,2,2,2, 2,2,2,3,2,2,1,2, 2,1,2,2,2,3,2,2 };
+
+    static Tile TrackTile(int col, int row, int phase, int mode)
+    {
+        var t = new Tile();
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+                t.p[y * 8 + x] = (byte)TrackPixel(col * 8 + x, row * 8 + y, phase, mode);
+        return t;
+    }
+
+    static int Dist(Tile a, Tile b) { int d = 0; for (int i = 0; i < 64; i++) if (a.p[i] != b.p[i]) d++; return d; }
+
+    // reduce a set of tile tuples to at most 'max' by merging nearest neighbours
+    static List<Tile[]> Reduce(List<Tile[]> set, int[] map, int max, int keepFirst)
+    {
+        var alive = Enumerable.Range(0, set.Count).ToList();
+        var redirect = Enumerable.Range(0, set.Count).ToArray();
+        while (alive.Count > max)
+        {
+            int bi = -1, bj = -1, bd = int.MaxValue;
+            for (int a = 0; a < alive.Count; a++)
+                for (int b = a + 1; b < alive.Count; b++)
+                {
+                    int i = alive[a], j = alive[b];
+                    if (j < keepFirst) continue;
+                    int d = 0;
+                    for (int p = 0; p < set[i].Length; p++) d += Dist(set[i][p], set[j][p]);
+                    if (d < bd) { bd = d; bi = i; bj = j; }
+                }
+            redirect[bj] = bi; alive.Remove(bj);
+        }
+        int Resolve(int i) { while (redirect[i] != i) i = redirect[i]; return i; }
+        var newIndex = new Dictionary<int, int>();
+        var result = new List<Tile[]>();
+        foreach (var i in alive) { newIndex[i] = result.Count; result.Add(set[i]); }
+        for (int k = 0; k < map.Length; k++) map[k] = newIndex[Resolve(map[k])];
+        return result;
+    }
+
+    // ---------------------------------------------------------------- main
+    public static void Build(string root)
+    {
+        var glyphs = Glyphs();
+        // bank 0: font (ASCII $20-$5F -> tiles 0-63), color 1
+        for (int i = 0; i < 64; i++) PutTile(0, i, GlyphTile(glyphs[i], 1));
+
+        // bank 1: misc (tile 64+n)
+        Tile Solid(int c, bool border)
+        {
+            var t = new Tile();
+            for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++)
+                    t.p[y * 8 + x] = (byte)((border && (y == 0 || y == 7 || x == 7)) ? 0 : c);
+            return t;
+        }
+        PutTile(1, 0, Solid(2, true));   // 64: tire temp block (color 2)
+        PutTile(1, 1, Solid(1, true));   // 65
+        PutTile(1, 2, Solid(3, true));   // 66
+        // 67: horizontal rule
+        { var t = new Tile(); for (int x = 0; x < 8; x++) { t.p[3 * 8 + x] = 1; t.p[4 * 8 + x] = 1; } PutTile(1, 3, t); }
+        // sky tiles 68..: star, light cluster, crowd A/B, stand roof, tower pole
+        var rnd = new Random(7);
+        { var t = new Tile(); t.p[2 * 8 + 5] = 3; PutTile(1, 4, t); }              // 68 star
+        { var t = new Tile(); t.p[6 * 8 + 1] = 3; PutTile(1, 5, t); }              // 69 star2
+        { var t = new Tile(); for (int y = 1; y < 4; y++) for (int x = 1; x < 7; x++) t.p[y * 8 + x] = (byte)(((x + y) & 1) == 0 ? 2 : 3); for (int y = 4; y < 8; y++) t.p[y * 8 + 3] = t.p[y * 8 + 4] = 1; PutTile(1, 6, t); } // 70 light tower top
+        { var t = new Tile(); for (int y = 0; y < 8; y++) t.p[y * 8 + 3] = t.p[y * 8 + 4] = 1; PutTile(1, 7, t); } // 71 pole
+        for (int k = 0; k < 2; k++)
+        {   // 72,73 crowd
+            var t = new Tile();
+            for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++)
+                {
+                    int v = 1;
+                    if (y == 0) v = rnd.Next(3) == 0 ? 1 : 0;
+                    else if (rnd.Next(9) == 0) v = 2;
+                    else if (rnd.Next(14) == 0) v = 3;
+                    t.p[y * 8 + x] = (byte)v;
+                }
+            PutTile(1, 8 + k, t);
+        }
+        { var t = new Tile(); for (int y = 4; y < 8; y++) for (int x = 0; x < 8; x++) t.p[y * 8 + x] = 1; for (int x = 0; x < 8; x += 2) t.p[5 * 8 + x] = 2; PutTile(1, 10, t); } // 74 low stand
+        // 75: cursor arrow (color 3)
+        { var t = new Tile(); int[] w = { 1, 3, 5, 7, 5, 3, 1 }; for (int y = 0; y < 7; y++) for (int x = 0; x < (w[y] + 1) / 2 + 1; x++) t.p[y * 8 + 1 + x] = 3; PutTile(1, 11, t); }
+        // big logo letters 2x scaled with shadow: "TOPFUEL10"  -> tiles 80 + 4*i
+        string logo = "TOPFUEL10";
+        for (int i = 0; i < logo.Length; i++)
+        {
+            var g = glyphs[logo[i] - 0x20];
+            int[,] img = new int[16, 16];
+            for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++)
+                    if ((g[y] & (0x10 >> x)) != 0)
+                        for (int a = 0; a < 2; a++) for (int b = 0; b < 3; b++)
+                            {
+                                int px = 1 + x * 2 + b, py = 1 + y * 2 + a;
+                                if (px < 16 && py < 16) img[px, py] = 3;
+                            }
+            // shadow
+            int[,] sh = (int[,])img.Clone();
+            for (int y = 15; y >= 0; y--) for (int x = 15; x >= 0; x--)
+                    if (img[x, y] == 0 && x > 0 && y > 0 && img[x - 1, y - 1] == 3) sh[x, y] = 2;
+            for (int q = 0; q < 4; q++)
+            {
+                var t = new Tile();
+                int ox = (q & 1) * 8, oy = (q >> 1) * 8;
+                for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) t.p[y * 8 + x] = (byte)sh[ox + x, oy + y];
+                PutTile(1, 16 + i * 4 + q, t);
+            }
+        }
+
+        // ---------------- track: static (banks 2,3) + animated (banks 4..19)
+        const int Phases = 8, Modes = 4;
+        int cols = 64, rows = 8;
+        var tuples = new List<Tile[]>(); var keyIdx = new Dictionary<string, int>();
+        var statics = new List<Tile[]>(); var skey = new Dictionary<string, int>();
+        var blank = new Tile();
+        statics.Add(new[] { blank, blank, blank, blank }); skey[string.Join("|", Enumerable.Repeat(blank.Key(), 4))] = 0;
+        int[] posKind = new int[cols * rows]; int[] posIdx = new int[cols * rows];
+        for (int row = 0; row < rows; row++)
+            for (int col = 0; col < cols; col++)
+            {
+                // ts[p*Modes + m]: every phase x mode variant of this tile
+                var ts = new Tile[Phases * Modes];
+                for (int p = 0; p < Phases; p++) for (int m = 0; m < Modes; m++) ts[p * Modes + m] = TrackTile(col, row, p, m);
+                bool same = true;
+                for (int p = 1; p < Phases; p++) for (int m = 0; m < Modes; m++) if (ts[p * Modes + m].Key() != ts[m].Key()) same = false;
+                int pos = row * cols + col;
+                if (same)
+                {
+                    var sv = ts.Take(Modes).ToArray();
+                    string k = string.Join("|", sv.Select(t => t.Key()));
+                    if (!skey.TryGetValue(k, out int id)) { id = statics.Count; statics.Add(sv); skey[k] = id; }
+                    posKind[pos] = 0; posIdx[pos] = id;
+                }
+                else
+                {
+                    string k = string.Join("|", ts.Select(t => t.Key()));
+                    if (!keyIdx.TryGetValue(k, out int id)) { id = tuples.Count; tuples.Add(ts); keyIdx[k] = id; }
+                    posKind[pos] = 1; posIdx[pos] = id;
+                }
+            }
+        Console.WriteLine($"track static tiles: {statics.Count}, animated tuples: {tuples.Count}");
+        {
+            var smap = Enumerable.Range(0, cols * rows).Where(i => posKind[i] == 0).Select(i => posIdx[i]).ToArray();
+            var sl = Reduce(statics, smap, 128, 1);
+            int q = 0; for (int i = 0; i < cols * rows; i++) if (posKind[i] == 0) posIdx[i] = smap[q++];
+            statics = sl;
+            var amap = Enumerable.Range(0, cols * rows).Where(i => posKind[i] == 1).Select(i => posIdx[i]).ToArray();
+            var al = Reduce(tuples, amap, 128, 0);
+            q = 0; for (int i = 0; i < cols * rows; i++) if (posKind[i] == 1) posIdx[i] = amap[q++];
+            tuples = al;
+        }
+        Console.WriteLine($"after reduce: static {statics.Count}, anim {tuples.Count}");
+        // CHR layout (1 KB bank numbers): static track mode m -> 2+2m ; anim phase p mode m -> 10+2(4p+m)
+        for (int m = 0; m < Modes; m++)
+            for (int i = 0; i < statics.Count; i++) PutTile(2 + 2 * m + i / 64, i % 64, statics[i][m]);
+        for (int p = 0; p < Phases; p++)
+            for (int m = 0; m < Modes; m++)
+                for (int i = 0; i < tuples.Count; i++) PutTile(10 + 2 * (p * Modes + m) + i / 64, i % 64, tuples[i][p * Modes + m]);
+
+        // ---------------- race nametables (2 x 1024 bytes: NT0 = picture x 0..255, NT1 = 256..511)
+        var nt = new byte[2048];
+        void SetNT(int pcol, int row, int tile) { int n = pcol / 32; nt[n * 1024 + row * 32 + (pcol % 32)] = (byte)tile; }
+        void SetAttr(int pcol, int row, int pal)
+        {
+            int n = pcol / 32, c = pcol % 32;
+            int a = n * 1024 + 960 + (row / 4) * 8 + c / 4;
+            int shift = ((row % 4) / 2) * 4 + ((c % 4) / 2) * 2;
+            nt[a] = (byte)((nt[a] & ~(3 << shift)) | (pal << shift));
+        }
+        for (int half = 0; half < 2; half++)
+        {
+            int hudRow = half * 16, skyRow = hudRow + 2, trackRow = hudRow + 6;
+            // track
+            for (int row = 0; row < 8; row++)
+                for (int col = 0; col < 64; col++)
+                {
+                    int pos = row * 64 + col;
+                    int tile = posKind[pos] == 0 ? posIdx[pos] : 128 + posIdx[pos];
+                    SetNT(col, trackRow + row, tile);
+                }
+            // sky: rows skyRow..skyRow+2 visible at scroll 128 -> picture cols 16..47 (use all)
+            var r2 = new Random(11);
+            for (int col = 0; col < 64; col++)
+            {
+                SetNT(col, skyRow, r2.Next(6) == 0 ? 68 : (r2.Next(7) == 0 ? 69 : 0));
+                bool tower = col % 9 == 4;
+                SetNT(col, skyRow + 1, tower ? 70 : (r2.Next(10) == 0 ? 69 : 0));
+                SetNT(col, skyRow + 2, (col % 9 == 4) ? 71 : (72 + (col & 1)));
+            }
+            // attributes: hud -> pal 1/2, sky -> 3, track -> 0
+            for (int col = 0; col < 64; col += 2)
+            {
+                for (int row = hudRow; row < hudRow + 2; row++) SetAttr(col, row, 1 + half);
+                for (int row = skyRow; row < skyRow + 4; row++) SetAttr(col, row, 3);
+                for (int row = trackRow; row < trackRow + 8; row++) SetAttr(col, row, 0);
+            }
+        }
+        // separator rows 14,15 stay tile 0 (blank)
+        File.WriteAllBytes(Path.Combine(root, "src/gen/race_nt.bin"), nt);
+
+        // ---------------- sprites (bank 20/21 as one 2 KB bank at $1000)
+        // pair 0 blank
+        for (int r = 0; r < 2; r++) for (int c = 0; c < 4; c++)
+            { int cc = c, rr = r; PutSprite16(1 + r * 4 + c, (x, y) => CarPx(cc * 8 + x, rr * 16 + y)); }
+        // medium 24x24 -> 3 cols x 2 rows, pairs 9..14
+        for (int r = 0; r < 2; r++) for (int c = 0; c < 3; c++)
+            { int cc = c, rr = r; PutSprite16(9 + r * 3 + c, (x, y) => ScaledCar(cc * 8 + x, rr * 16 + y, 24, 24)); }
+        // small 16x16 -> pairs 15,16
+        for (int c = 0; c < 2; c++) { int cc = c; PutSprite16(15 + c, (x, y) => ScaledCar(cc * 8 + x, y, 16, 16)); }
+        // tiny 8x8 at bottom of 8x16 -> pair 17
+        PutSprite16(17, (x, y) => y < 8 ? 0 : ScaledCar(x, y - 8, 8, 8));
+        // flames 18..20, smoke 21..23
+        for (int f = 0; f < 3; f++) { int ff = f; PutSprite16(18 + f, (x, y) => FxColor(FlameArt[ff][y][x])); }
+        for (int f = 0; f < 3; f++) { int ff = f; PutSprite16(21 + f, (x, y) => SmokeArt[ff][y][x] == 'w' ? 1 : 0); }
+        // tree: S1 (pre,stage,amber) 8 variants pairs 24..31 ; S2 (amber2/3) 32..33 ; S3 34..36
+        for (int v = 0; v < 8; v++)
+        {
+            var img = new int[8, 16];
+            bool pre = (v & 1) != 0, stg = (v & 2) != 0, amb = (v & 4) != 0;
+            // prestage: two small bulbs at y 1-2, stage at y 4-5
+            for (int x = 0; x < 8; x++) { }
+            foreach (int bx in new[] { 1, 5 })
+            {
+                for (int yy = 1; yy < 3; yy++) for (int xx = bx; xx < bx + 2; xx++) img[xx, yy] = pre ? 2 : 1;
+                for (int yy = 4; yy < 6; yy++) for (int xx = bx; xx < bx + 2; xx++) img[xx, yy] = stg ? 2 : 1;
+            }
+            Bulb(img, 4, 12, amb ? 2 : 1);
+            int[,] im = img; PutSprite16(24 + v, (x, y) => im[x, y]);
+        }
+        for (int v = 0; v < 2; v++)
+        {
+            var img = new int[8, 16];
+            Bulb(img, 4, 4, v == 1 ? 2 : 1); Bulb(img, 4, 12, v == 1 ? 2 : 1);
+            int[,] im = img; PutSprite16(32 + v, (x, y) => im[x, y]);
+        }
+        {
+            // 34: green off/red off ; 35: green on ; 36: red on (drawn with palette 0: 1=black,2=red)
+            var a = new int[8, 16]; Bulb(a, 4, 4, 1); Bulb(a, 4, 12, 1); PutSprite16(34, (x, y) => a[x, y]);
+            var b = new int[8, 16]; Bulb(b, 4, 4, 3); Bulb(b, 4, 12, 1); PutSprite16(35, (x, y) => b[x, y]);
+            var c = new int[8, 16]; Bulb(c, 4, 4, 1); Bulb(c, 4, 12, 2); PutSprite16(36, (x, y) => c[x, y]);
+        }
+        // chute 37,38
+        for (int c = 0; c < 2; c++) { int cc = c; PutSprite16(37 + c, (x, y) => FxColor(ChuteArt[y][cc * 8 + x])); }
+
+        File.WriteAllBytes(Path.Combine(root, "build/chr.bin"), chr);
+
+        // ---------------- tables include
+        var sb = new StringBuilder();
+        sb.AppendLine("; generated by tools/gfxgen - do not edit");
+        void Words(string name, ushort[] v)
+        {
+            sb.AppendLine($"{name}_lo: .byte " + string.Join(",", v.Select(x => (x & 255).ToString())));
+            sb.AppendLine($"{name}_hi: .byte " + string.Join(",", v.Select(x => (x >> 8).ToString())));
+        }
+        Words("accel_tab", Physics.AccelTable());
+        Words("drag_tab", Physics.DragTable());
+        Words("chute_tab", Physics.ChuteTable());
+        // opponent depth table: index = rel feet + 16 (rel -16..239) -> screen row offset r (0..255; 255 = not visible)
+        var dep = new byte[256];
+        for (int i = 0; i < 256; i++)
+        {
+            double d = i - 16;
+            double z = 4096.0 / 60 + d * 6.67;
+            double r = z > 1 ? 4096.0 / z : 999;
+            dep[i] = (byte)(r > 120 ? 255 : Math.Round(r));
+        }
+        sb.AppendLine("opp_depth: .byte " + string.Join(",", dep));
+        // shear scroll for 16 bands (r = 4b+2): camera at -40 (P1) / +40 (P2)
+        sb.AppendLine("shear_p1: .byte " + string.Join(",", Enumerable.Range(0, 16).Select(b => (int)Math.Round(128 - 40.0 * (4 * b + 2) / 64))));
+        sb.AppendLine("shear_p2: .byte " + string.Join(",", Enumerable.Range(0, 16).Select(b => (int)Math.Round(128 + 40.0 * (4 * b + 2) / 64))));
+        File.WriteAllText(Path.Combine(root, "src/gen/tables.inc"), sb.ToString());
+        Console.WriteLine("wrote chr.bin, race_nt.bin, tables.inc");
+    }
+}
+
+static class Preview
+{
+    static readonly int[] NesRgb = {
+        0x545454,0x001E74,0x081090,0x300088,0x440064,0x5C0030,0x540400,0x3C1800,0x202A00,0x083A00,0x004000,0x003C00,0x00323C,0,0,0,
+        0x989698,0x084CC4,0x3032EC,0x5C1EE4,0x8814B0,0xA01464,0x982220,0x783C00,0x545A00,0x287200,0x087C00,0x007628,0x006678,0,0,0,
+        0xECEEEC,0x4C9AEC,0x787CEC,0xB062EC,0xE454EC,0xEC58B4,0xEC6A64,0xD48820,0xA0AA00,0x74C400,0x4CD020,0x38CC6C,0x38B4CC,0x3C3C3C,0,0,
+        0xECEEEC,0xA8CCEC,0xBCBCEC,0xD4B2EC,0xECAEEC,0xECAED4,0xECB4B0,0xE4C490,0xCCD278,0xB4DE78,0xA8E290,0x98E2B4,0xA0D6E4,0xA0A2A0,0,0 };
+    public static void Render(string root)
+    {
+        var chr = File.ReadAllBytes(Path.Combine(root, "build/chr.bin"));
+        var nt = File.ReadAllBytes(Path.Combine(root, "src/gen/race_nt.bin"));
+        int[] pal = { 0x0F,0x00,0x10,0x30, 0x0F,0x30,0x2A,0x16, 0x0F,0x30,0x2A,0x12, 0x0F,0x00,0x28,0x30 };
+        int[] p1 = Enumerable.Range(0, 16).Select(b => (int)Math.Round(128 - 40.0 * (4 * b + 2) / 64)).ToArray();
+        int[] p2 = Enumerable.Range(0, 16).Select(b => (int)Math.Round(128 + 40.0 * (4 * b + 2) / 64)).ToArray();
+        var img = new int[256 * 240];
+        for (int y = 0; y < 240; y++)
+        {
+            int half = y >= 128 ? 1 : 0, ly = y - half * 128;
+            int scroll; bool track = false;
+            if (ly < 16) scroll = 0; else if (ly < 48) scroll = 128;
+            else if (ly < 112) { track = true; int b = (ly - 48) / 4; scroll = half == 0 ? p1[b] : p2[b]; }
+            else scroll = 0;
+            for (int x = 0; x < 256; x++)
+            {
+                int px = (x + scroll) & 511; int n = px / 256; int col = (px % 256) / 8; int row = y / 8;
+                int tile = nt[n * 1024 + row * 32 + col];
+                int bank = tile < 128 ? (track ? 2 : 0) + tile / 64 : 10 + (tile - 128) / 64;
+                int ti = tile % 64;
+                int off = bank * 1024 + ti * 16 + (y % 8); int bit = 7 - (px % 8);
+                int c = ((chr[off] >> bit) & 1) | (((chr[off + 8] >> bit) & 1) << 1);
+                int a = nt[n * 1024 + 960 + (row / 4) * 8 + col / 4];
+                int sh = ((row % 4) / 2) * 4 + ((col % 4) / 2) * 2;
+                int p = (a >> sh) & 3;
+                img[y * 256 + x] = NesRgb[c == 0 ? 0x0F : pal[p * 4 + c]];
+            }
+        }
+        // BMP
+        using var fs = File.Create(Path.Combine(root, "build/preview.bmp"));
+        using var bw = new BinaryWriter(fs);
+        int w = 512, h = 480, size = 54 + w * h * 3;
+        bw.Write((byte)'B'); bw.Write((byte)'M'); bw.Write(size); bw.Write(0); bw.Write(54);
+        bw.Write(40); bw.Write(w); bw.Write(h); bw.Write((short)1); bw.Write((short)24); bw.Write(0); bw.Write(w * h * 3); bw.Write(2835); bw.Write(2835); bw.Write(0); bw.Write(0);
+        for (int y = h - 1; y >= 0; y--) for (int x = 0; x < w; x++) { int v = img[(y / 2) * 256 + x / 2]; bw.Write((byte)v); bw.Write((byte)(v >> 8)); bw.Write((byte)(v >> 16)); }
+    }
+}
