@@ -64,8 +64,7 @@ ne_start:
     sta ne_over
     sta ne_round
     jsr ne_sort
-    jsr ne_pick_opp
-    jmp race_init
+    jmp stand_init             ; order screen first: START races, SELECT skips
 
 ; random opponent 0..18
 ne_pick_opp:
@@ -147,10 +146,11 @@ ne_record_qual:
 @c1:
     ldx #1
     jsr car_et_ms
-    bcs @sim
+    bcs ne_sim_field
     ldx ne_opp
     jsr ne_keep
-@sim:
+; simulated runs for the CPU drivers except ne_opp ($FF = all of them)
+ne_sim_field:
     ldx #0
 @l: cpx ne_opp
     beq @n
@@ -501,6 +501,11 @@ stand_init:
     lda ne_sess
     cmp #4
     bcs @fin
+    cmp #0
+    bne @aft
+    PRINT 6, 2, str_before
+    jmp @list
+@aft:
     PRINT 6, 2, str_after
     ldx ne_sess
     lda #2
@@ -574,6 +579,7 @@ stand_init:
     cmp #4
     bcs @end
     PRINT 3, 26, str_next
+    PRINT 4, 27, str_skip
     ldx ne_sess
     inx
     lda #26
@@ -611,6 +617,19 @@ stand_row:
     .byte 4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19, 21,22,23,24
 
 stand_frame:
+    lda pad_new
+    and #BTN_SEL
+    beq @nosk
+    lda ne_sess
+    cmp #4
+    bcs @nosk
+    lda #$FF                   ; skip this session: no run for the player,
+    sta ne_opp                 ; the other 19 drivers make theirs
+    jsr ne_sim_field
+    inc ne_sess
+    jsr ne_sort
+    jmp stand_init
+@nosk:
     lda pad_new
     and #BTN_START
     beq @out
@@ -743,7 +762,7 @@ flag_init:
     lda #20
     ldy #21
     jsr print_num_at
-    PRINT 8, 23, str_anthem
+    PRINT 9, 23, str_anthem
     lda #<flag_pal
     sta ptr
     lda #>flag_pal

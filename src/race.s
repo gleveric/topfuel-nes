@@ -3,14 +3,14 @@
 ; =====================================================================
 
 ; distance constants (1/1024 ft, biased by +64 ft = $010000)
-D_START    = $006000           ; -40 ft (burnout box)
+D_START    = $00D800           ; -10 ft (burnout box)
 D_PRESTAGE = $00FD9A           ; -0.6 ft
 D_STAGE    = $010000           ;  0 ft
 D_BEAM     = $010400           ; +1 ft  (start beam / rollout)
 D_TRAP     = $268000
 DQ_TIMEOUT = 4
 STAGE_LIMIT = 420                ; 7 s to stage once the other car is staged           ; 2400 ft: sand trap / catch net
-D_NEAR     = $00E800           ; -6 ft: creep slows down here
+D_NEAR     = $00F800           ; -2 ft: creep slows down here
 BRAKE      = 2900
 GREEN_DELAY= 40000             ; .400 s pro tree, in 10 us ticks
 TICKS_FRAME= 1664
@@ -113,6 +113,7 @@ car_reset:
     sta car_flags,x
     sta car_in,x
     sta car_rev,x
+    sta eng_rpm,x
     sta car_marki,x
     sta car_ltime,x
     sta car_rtl,x
@@ -1373,8 +1374,11 @@ do_crash:
     ora #F_CRASH
     and #<~F_THROTTLE
     sta car_flags,x
+    lda car_dq,x               ; the first foul stands (a red light stays a red light)
+    bne @kept
     lda #3
     sta car_dq,x
+@kept:
     lda #40
     sta snd_timer
     rts

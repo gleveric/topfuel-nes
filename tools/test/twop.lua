@@ -12,7 +12,7 @@ emu.addEventCallback(function()
   inp = { {}, {} }
   local gs, rp = rd(A.gs), rd(A.rp)
   if gs == 0 then
-    if f == 30 then inp[1].down = true end      -- to PLAYERS
+    if f == 30 or f == 40 then inp[1].down = true end      -- to PLAYERS
     if f == 50 then inp[1].a = true end                    -- 2 players
     if f == 60 then shot("menu2p") end
     if f == 70 then inp[1].start = true end

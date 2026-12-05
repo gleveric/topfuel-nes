@@ -235,6 +235,9 @@ winner:     .res 1
 paused:     .res 1
 hud_skip:   .res 1
 snd_timer:  .res 1
+eng_rpm:    .res 2             ; engine sound: rpm of each car (0 off .. 255)
+eng_lope:   .res 1             ; countdown to the next misfire bang
+eng_hi:     .res 1             ; last pulse 2 period high byte written
 last_phase: .res 1
 stage_timer:.res 2
 

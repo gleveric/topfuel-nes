@@ -217,6 +217,8 @@ str_slip_ne: .byte "START=CONTINUE",TXT_END
 str_qorder:  .byte "QUALIFYING ORDER",TXT_END
 str_after:   .byte "AFTER SESSION    OF 4",TXT_END
 str_final:   .byte "FINAL ORDER",TXT_END
+str_before:  .byte "4 SESSIONS, BEST ET",TXT_END
+str_skip:    .byte "SELECT TO SKIP THIS RUN",TXT_END
 str_notime:  .byte "NO TIME",TXT_END
 str_bump:    .byte "------ TOP 16 QUALIFY ------",TXT_END
 str_next:    .byte "PRESS START FOR SESSION",TXT_END
@@ -226,7 +228,7 @@ str_dnq:     .byte "DID NOT QUALIFY",TXT_END
 str_gover:   .byte "GAME OVER - PRESS START",TXT_END
 str_gover2:  .byte "PRESS START FOR MENU",TXT_END
 str_congrats:.byte "CONGRATULATIONS!",TXT_END
-str_anthem:  .byte "NATIONAL ANTHEM",TXT_END
+str_anthem:  .byte "PRE RACE CEREMONY",TXT_END
 str_champ:   .byte "EVENT CHAMPION!",TXT_END
 str_elims:   .byte "ELIMINATIONS",TXT_END
 str_r1:      .byte "FIRST ROUND",TXT_END

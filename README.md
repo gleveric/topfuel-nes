@@ -13,7 +13,7 @@ Runs in Mesen, FCEUX, Nestopia, or anything else that supports MMC3.
 |---|---|---|
 | **A + B** (held) | Burnout: heats the tires, makes smoke | |
 | **Up** / **Down** | Creep forward into the beams / back up | |
-| **A** | Launch (once staged and the tree is active) | Throttle |
+| **A** | Rev the engine; launch (once staged and the tree is active) | Throttle |
 | **B** | | Brake |
 | **Select** | | Deploy parachute |
 | **Left / Right** | Line up in the lane | Steer |
@@ -29,9 +29,12 @@ Pick **MODE** on the title screen.
   - **Qualifying**: 4 sessions. Each one is a real run against one of the field; the
     other 18 drivers' runs are simulated. Your quickest ET counts. After every run
     you see the time slip, then the qualifying order for all 20 drivers.
+    On the qualifying order screen, START runs the next session and **SELECT skips**
+    it: you get no time for that session while the rest of the field makes its runs.
   - Only the **top 16** make the field. Miss the cut and it is game over. The bump
     spot (16th place) usually ends up around 3.80 s.
-  - Qualify and the flag waves while a short version of the national anthem plays.
+  - Qualify and the flag waves for the pre-race ceremony while a short version of
+    the national anthem plays.
   - **Eliminations**: 4 rounds on an NHRA ladder (1 vs 16, 2 vs 15, 3 vs 14 ...;
     the 1-16 winner meets the 8-9 winner, and so on). Lose once and it is game over;
     win all 4 rounds to be **Event Champion**.
@@ -44,7 +47,8 @@ victory fanfare plays. Win the event and it plays again on the champion screen.
 
 1. **Burnout**: hold A+B. The TIRES gauge changes colour as the tires heat:
    blue (cold), cyan, **green (optimal)**, yellow, red (too hot). Tires cool slowly
-   while you creep up to the beams, so finish the burnout a little hot. Once your
+   during the short roll up to the beams (the burnout box is 10 ft back), so finish
+   the burnout a little hot. Once your
    pre-stage bulb is lit the temperature is locked in: waiting does not cool it any
    further. Cold or hot tires give less grip.
    You get more wheelspin, smoke, twitchier steering, and a slower ET and MPH.
@@ -54,6 +58,8 @@ victory fanfare plays. Win the event and it plays again on the champion screen.
    **Auto-start rule**: once both cars are pre-staged and one is fully staged, the
    other driver has **7 seconds** to stage. The HUD flashes STAGE NOW!; after that
    the car is disqualified (TIMED OUT, red bulb) and the other car runs alone.
+   The first foul stands: a car that red-lights and then hits the wall is still
+   shown as a red light.
 3. **Pro tree**: the tree stands in the middle of the track: a black box with the
    pre-stage and stage bulbs on top, then three ambers, a green and a red per lane on
    a white-outlined pole. Once both cars are staged, all three ambers light together. The green
@@ -76,6 +82,13 @@ In 1-player mode the bottom half of the screen shows the computer's view. Diffic
 (Easy / Medium / Hard) sets the computer's reaction time, burnout accuracy and
 steering, and how much the track bumps your car around.
 
+## Sound
+
+The engine follows each car's rpm with three layers: crackling noise with misfire
+bangs (a lumpy brap-brap at idle that blurs into a roar at full revs), a low buzzy
+exhaust note, and a sub-bass rumble. Tap A before staging to blip the throttle.
+Drivers shut the engine off at the finish line.
+
 ## Building
 
 ```powershell
@@ -88,8 +101,8 @@ so that `tools/cc65/bin/ca65.exe` exists). A ready-built `topfuel.nes` is includ
 if you only want to play. It regenerates `build/chr.bin`, `src/gen/*` and
 `build/preview.bmp`, then assembles `topfuel.nes`.
 
-`tools/test/run.ps1 [-Script race.lua]` (also `ne.lua`, `champ.lua` and `dnq.lua` for
-the National Event) plays the game headless in Mesen 2 using
+`tools/test/run.ps1 [-Script race.lua]` (also `ne.lua`, `skip.lua`, `champ.lua` and
+`dnq.lua` for the National Event, `snd.lua` for the engine sound) plays the game headless in Mesen 2 using
 Lua scripts and saves screenshots to `build/shots/`.
 
 ## Source layout

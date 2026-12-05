@@ -21,8 +21,14 @@ sound_off:
     lda #$30
     sta $400C
     sta $4000
+    sta $4004
+    lda #$80                   ; triangle off
+    sta $4008
+    sta $400B
     lda #0
     sta snd_timer
+    lda #$FF
+    sta eng_hi
     rts
 
 beep_amber:
@@ -59,59 +65,207 @@ sound_race:
     lda #$30
     sta $4000
 @eng:
-    ; engine: loudest of both cars
-    lda #3
-    sta t2                     ; volume
-    lda #13
-    sta t3                     ; noise period
+    ; ---- nitro engine: each car's rpm chases a target; the sound follows
+    ; the busiest car. Layers: noise = crackle and misfire bangs, pulse 2 =
+    ; low buzzy exhaust note, triangle = sub-bass rumble an octave down.
     ldx #1
-@c: lda car_flags,x
-    and #F_CRASH
-    beq @nc
-    lda #12
-    sta t2
-    lda #15
-    sta t3
-    bne @nx
-@nc:
+@c: lda #50                    ; idle
+    sta t0
+    lda car_phase,x
+    cmp #2
+    bcc @live
+    lda #0                     ; past the finish: engine shut off
+    sta t0
+    beq @tg
+@live:
     lda car_flags,x
-    and #F_BURN
-    beq @nb
-    lda #12
-    sta t2
-    lda #5
-    sta t3
-    bne @nx
-@nb:
+    and #(F_BURN|F_SPIN|F_CRASH)
+    bne @full
     lda car_flags,x
     and #F_THROTTLE
+    beq @tg
+    lda car_phase,x
+    beq @full                  ; blipping the throttle before the run
+    lda car_sh,x               ; on the run: 225 rising to full with speed
+    clc
+    adc #225
+    bcc @rt
+@full:
+    lda #255
+@rt:
+    sta t0
+@tg:
+    lda eng_rpm,x              ; revs up fast, drops slower
+    cmp t0
     beq @nx
-    lda #12
-    sta t2
-    lda car_sh,x
-    lsr a
-    lsr a
-    sta t4
-    lda #11
-    sec
-    sbc t4
-    bcc @lo
-    cmp #2
-    bcs @set
-@lo:
-    lda #2
-@set:
-    cmp t3
-    bcs @nx
-    sta t3
+    bcs @dn
+    adc #14
+    bcs @top
+    cmp t0
+    bcc @st
+@top:
+    lda t0
+    bcs @st
+@dn:
+    sbc #7
+    bcc @low
+    cmp t0
+    bcs @st
+@low:
+    lda t0
+@st:
+    sta eng_rpm,x
 @nx:
     dex
     bpl @c
+
+    lda eng_rpm                ; t1 = rpm of the louder car
+    cmp eng_rpm+1
+    bcs @m
+    lda eng_rpm+1
+@m: sta t1
+    ldx #0                     ; crashed: one big roar on the noise channel
+    lda car_flags
+    ora car_flags+1
+    and #F_CRASH
+    beq @nocr
+    lda #$3F
+    sta $400C
+    lda #15
+    sta $400E
+    bne @pul
+@nocr:
+    lda t1
+    cmp #8
+    bcs @run
+    jmp @silent
+@run:
+    ; misfire bangs: the countdown runs faster with rpm; at idle that is the
+    ; lumpy "brap-brap", near full revs it blurs into a continuous crackle
+    lda t1
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    clc
+    adc #1
+    sta t2
+    lda eng_lope
+    sec
+    sbc t2
+    sta eng_lope
+    bcs @nobang
+    jsr rand
+    and #7
+    adc #10
+    sta eng_lope
+    ldx #1                     ; X = 1: bang this frame
+@nobang:
+    ; noise: period 13 (deep) at idle down to 6 at full revs
+    lda t1
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    lsr a                      ; 0..7
+    sta t2
+    lda #13
+    sec
+    sbc t2
+    cpx #1
+    bne @np2
+    sbc #3                     ; a bang is sharper
+@np2:
+    sta $400E
+    ; noise volume: loud with rpm, random jitter = crackle
+    lda t1
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    lsr a                      ; 0..7
+    clc
+    adc #6                     ; 6..13
+    sta t2
+    jsr rand
+    and #3
+    sta t3
     lda t2
+    sec
+    sbc t3
+    cpx #1
+    bne @nv
+    lda #15
+@nv:
     ora #$30
     sta $400C
+@pul:
+    ; pulse 2: 12.5% duty buzz, ~55 Hz idle up to ~220 Hz, with jitter
+    lda t1                     ; period = 2040 - rpm*6
+    sta t2
+    lda #0
+    sta t3
+    asl t2
+    rol t3                     ; rpm*2
+    lda t2
+    clc
+    adc t1
+    sta t2
     lda t3
-    sta $400E
+    adc #0
+    sta t3                     ; rpm*3
+    asl t2
+    rol t3                     ; rpm*6
+    lda #<2040
+    sec
+    sbc t2
+    sta t2
+    lda #>2040
+    sbc t3
+    sta t3
+    jsr rand
+    and #15
+    clc
+    adc t2
+    sta t2
+    bcc @pj
+    inc t3
+@pj:
+    lda #$38                   ; duty 12.5%, constant volume 8
+    cpx #1
+    bne @pv
+    lda #$3C                   ; volume 12 on a bang
+@pv:
+    sta $4004
+    lda #$08
+    sta $4005
+    lda t2
+    sta $4006
+    lda t3
+    cmp eng_hi                 ; rewriting the high byte restarts the
+    beq @tri                   ; wave (a click), so only on a change
+    sta eng_hi
+    ora #$08
+    sta $4007
+@tri:
+    ; triangle: same period register value = an octave below the pulse
+    lda #$FF
+    sta $4008
+    lda t2
+    sta $400A
+    lda t3
+    ora #$08
+    sta $400B
+    rts
+@silent:
+    lda #$30
+    sta $400C
+    sta $4004
+    lda #$80
+    sta $4008
+    lda #$FF
+    sta eng_hi
     rts
 
 ; =====================================================================
