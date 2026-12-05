@@ -1,10 +1,10 @@
 # TOP FUEL 1000
 
 An original NES drag racing game: Top Fuel dragsters over 1000 feet, 1 or 2 players,
-split screen, third-person camera, pro tree, burnouts, time slips and a battery-backed
-record book.
+split screen, third-person camera, pro tree, burnouts, time slips, a battery-backed
+record book, and a full National Event with qualifying and eliminations.
 
-**ROM:** `topfuel.nes` (mapper 4 / MMC3, 32 KB PRG, 32 KB CHR, battery save).
+**ROM:** `topfuel.nes` (mapper 4 / MMC3, 32 KB PRG, 128 KB CHR, battery save).
 Runs in Mesen, FCEUX, Nestopia, or anything else that supports MMC3.
 
 ## Controls
@@ -18,6 +18,27 @@ Runs in Mesen, FCEUX, Nestopia, or anything else that supports MMC3.
 | **Select** | | Deploy parachute |
 | **Left / Right** | Line up in the lane | Steer |
 | **Start** | Pause (Select while paused quits to the menu) | |
+
+## Game modes
+
+Pick **MODE** on the title screen.
+
+- **Single race**: one race, 1 player against the computer or 2 players.
+- **National event** (1 player): you drive K. Satenstein against a 20-car field made
+  of the top 19 drivers in the 2026 NHRA Top Fuel points standings.
+  - **Qualifying**: 4 sessions. Each one is a real run against one of the field; the
+    other 18 drivers' runs are simulated. Your quickest ET counts. After every run
+    you see the time slip, then the qualifying order for all 20 drivers.
+  - Only the **top 16** make the field. Miss the cut and it is game over. The bump
+    spot (16th place) usually ends up around 3.80 s.
+  - Qualify and the flag waves while a short version of the national anthem plays.
+  - **Eliminations**: 4 rounds on an NHRA ladder (1 vs 16, 2 vs 15, 3 vs 14 ...;
+    the 1-16 winner meets the 8-9 winner, and so on). Lose once and it is game over;
+    win all 4 rounds to be **Event Champion**.
+  - Records set during the event are signed with your driver's name automatically.
+
+Win a race and a trophy appears next to your column on the time slip while a short
+victory fanfare plays. Win the event and it plays again on the champion screen.
 
 ## How a run works
 
@@ -33,14 +54,16 @@ Runs in Mesen, FCEUX, Nestopia, or anything else that supports MMC3.
    **Auto-start rule**: once both cars are pre-staged and one is fully staged, the
    other driver has **7 seconds** to stage. The HUD flashes STAGE NOW!; after that
    the car is disqualified (TIMED OUT, red bulb) and the other car runs alone.
-3. **Pro tree**: once both cars are staged, all three ambers light together. The green
+3. **Pro tree**: the tree stands in the middle of the track: a black box with the
+   pre-stage and stage bulbs on top, then three ambers, a green and a red per lane on
+   a white-outlined pole. Once both cars are staged, all three ambers light together. The green
    comes on .400 s later. Leaving before the green is a **red light** (disqualified).
    Reaction time is shown on the HUD and the time slip.
 4. **The run**: hold A and keep the car in the dark rubber **groove** of your lane.
    The further you drift from the groove, the less grip you have. Crossing the center
    line before the finish is a DQ. Touching the wall (or the other car) is a crash.
    The **checkered finish line** comes into view at 1000 ft.
-5. **Shutdown**: pull the chute (Select) and brake (B). If you skip the chute, you hit
+5. **Shutdown**: pull the chute (Select), which opens behind the car, and brake (B). If you skip the chute, you hit
    the **gravel sand trap** at 2400 ft. You can see it coming at the end of the track.
 6. **Time slip**: R/T, 60', 330', 1/8 mile ET and MPH, and 1000' ET and MPH for both
    lanes, plus the win or the reason for a DQ. Beat the ET or MPH record and you
@@ -65,7 +88,8 @@ so that `tools/cc65/bin/ca65.exe` exists). A ready-built `topfuel.nes` is includ
 if you only want to play. It regenerates `build/chr.bin`, `src/gen/*` and
 `build/preview.bmp`, then assembles `topfuel.nes`.
 
-`tools/test/run.ps1 [-Script race.lua]` plays the game headless in Mesen 2 using
+`tools/test/run.ps1 [-Script race.lua]` (also `ne.lua`, `champ.lua` and `dnq.lua` for
+the National Event) plays the game headless in Mesen 2 using
 Lua scripts and saves screenshots to `build/shots/`.
 
 ## Source layout
@@ -73,6 +97,10 @@ Lua scripts and saves screenshots to `build/shots/`.
 - `src/main.s`: header, RAM map, reset, NMI, scanline IRQ (split screen + perspective)
 - `src/race.s`: physics, staging, tree, timing, AI, HUD, sprites
 - `src/screens.s`: title menu, name entry, time slip, save file
-- `src/math.s`, `src/ppu.s`, `src/sound.s`, `src/data.s`
+- `src/natl.s`: National Event (qualifying, standings, flag screen, ladder)
+- `src/sound.s`: engine noise, tree beeps, music engine; `src/music.s`: the original
+  title theme, the national anthem and the victory fanfare
+- `src/math.s`, `src/ppu.s`, `src/data.s`
 - `tools/gfxgen`: C# generator that ray-traces the perspective track into tiles,
-  draws the cars, flames, smoke and font, and tunes the physics tables
+  draws the cars, flames, smoke, trophy, waving flag and font, and builds the physics
+  and music note tables

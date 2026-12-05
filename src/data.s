@@ -3,11 +3,24 @@
 ; =====================================================================
 
 race_pal:
-    .byte $0F,$00,$10,$30, $0F,$30,$2A,$16, $0F,$30,$2A,$12, $0F,$00,$28,$30
-    .byte $0F,$0F,$16,$30, $0F,$0F,$12,$30, $0F,$00,$28,$2A, $0F,$30,$27,$16
+    ; backdrop = grass; HUD colour 3 = black; sky: grey, white, blue
+    .byte $1A,$00,$10,$30, $1A,$30,$2A,$0F, $1A,$30,$2A,$0F, $1A,$00,$30,$21
+    .byte $1A,$0F,$16,$30, $0F,$0F,$12,$30, $0F,$0F,$28,$30, $0F,$30,$27,$16
 menu_pal:
     .byte $0F,$30,$16,$28, $0F,$10,$28,$30, $0F,$2A,$28,$30, $0F,$00,$10,$30
-    .byte $0F,$0F,$16,$30, $0F,$0F,$12,$30, $0F,$00,$28,$2A, $0F,$30,$27,$16
+    .byte $0F,$0F,$16,$30, $0F,$0F,$12,$30, $0F,$07,$28,$38, $0F,$30,$27,$16
+
+; flag screen: red/white/blue flag, white text, grey pole with gold ball
+flag_pal:
+    .byte $21,$16,$30,$02, $21,$30,$28,$0F, $21,$10,$30,$28, $21,$30,$30,$30
+    .byte $21,$0F,$16,$30, $21,$0F,$12,$30, $21,$07,$28,$38, $21,$30,$27,$16
+
+; PPUMASK for each IRQ event: track bands hide the left column
+ev_mask:
+    .byte MASK_ON
+    .res 16, MASK_CLIP
+    .byte MASK_ON, MASK_ON
+    .res 16, MASK_CLIP
 
 ; scanlines of the split screen IRQ events
 ev_lines:
@@ -65,12 +78,13 @@ msg14: .byte "TIMED OUT ",TXT_END
 
 ; ---- metasprites: dx, dy, tile pair, flags ($40 = h-flip); $80 ends
 meta_car_big:
-    .byte <-16,<-32,1,0, <-8,<-32,2,0, 0,<-32,3,0, 8,<-32,4,0
-    .byte <-16,<-16,5,0, <-8,<-16,6,0, 0,<-16,7,0, 8,<-16,8,0
+    .byte <-12,<-40,46,0, <-4,<-40,47,0, 4,<-40,48,0
+    .byte <-12,<-24,49,0, <-4,<-24,50,0, 4,<-24,51,0
+    .byte <-12,<-8,52,0, <-4,<-8,53,0, 4,<-8,54,0
     .byte $80
 meta_car_med:
-    .byte <-12,<-24,9,0, <-4,<-24,10,0, 4,<-24,11,0
-    .byte <-12,<-8,12,0, <-4,<-8,13,0, 4,<-8,14,0
+    .byte <-8,<-32,9,0, 0,<-32,10,0
+    .byte <-8,<-16,11,0, 0,<-16,12,0
     .byte $80
 meta_car_small:
     .byte <-8,<-16,15,0, 0,<-16,16,0
@@ -80,19 +94,20 @@ meta_car_tiny:
     .byte $80
 meta_cars: .word meta_car_big, meta_car_med, meta_car_small, meta_car_tiny
 
-meta_flame0: .byte <-11,<-44,18,0, 3,<-44,18,$40, $80
-meta_flame1: .byte <-11,<-46,19,0, 3,<-46,19,$40, $80
-meta_flame2: .byte <-11,<-42,20,0, 3,<-42,20,$40, $80
+; header flames: out of both sides of the engine, angled up and out
+meta_flame0: .byte <-16,<-37,18,0, 8,<-37,18,$40, $80
+meta_flame1: .byte <-17,<-38,19,0, 9,<-38,19,$40, $80
+meta_flame2: .byte <-16,<-36,20,0, 8,<-36,20,$40, $80
 meta_flames: .word meta_flame0, meta_flame1, meta_flame2
 flame_seq:   .byte 0,1,2,1
 
-meta_smoke0: .byte <-24,<-14,21,0, 16,<-14,21,$40, <-20,<-26,22,0, 12,<-26,22,$40, $80
-meta_smoke1: .byte <-25,<-16,22,0, 17,<-16,22,$40, <-21,<-29,23,0, 13,<-29,23,$40, $80
-meta_smoke2: .byte <-26,<-18,23,0, 18,<-18,23,$40, <-22,<-32,21,0, 14,<-32,21,$40, $80
+meta_smoke0: .byte <-20,<-14,21,0, 12,<-14,21,$40, <-16,<-26,22,0, 8,<-26,22,$40, $80
+meta_smoke1: .byte <-21,<-16,22,0, 13,<-16,22,$40, <-17,<-29,23,0, 9,<-29,23,$40, $80
+meta_smoke2: .byte <-22,<-18,23,0, 14,<-18,23,$40, <-18,<-32,21,0, 10,<-32,21,$40, $80
 meta_smokes: .word meta_smoke0, meta_smoke1, meta_smoke2
 smoke_seq:   .byte 0,1,2,1
 
-meta_chute:  .byte <-8,<-52,37,0, 0,<-52,38,0, $80
+meta_chute:  .byte <-12,<-14,37,0, <-4,<-14,38,0, 4,<-14,39,0, $80   ; trails behind the car
 
 ; ---- title / menu text
 str_title2:  .byte "1000 FOOT NITRO DRAG RACING",TXT_END
@@ -159,3 +174,65 @@ def_mph_name:.byte "S. LANGDON"
 DEF_ET  = 3623                 ; 3.623 s  (NHRA Top Fuel national record)
 DEF_MPH = 34696                ; 346.96 mph
 sv_magic_str:.byte "TF10"
+
+; ---- national event field: 2026 NHRA Top Fuel points standings 1-19,
+; plus the player's driver (no. 30 in the standings)
+drv_short:
+    .byte "LANGDON   ", "KALITTA   ", "PRUETT    ", "BROWN     ", "STEWART   "
+    .byte "GORDON    ", "TORRENCE  ", "ASHLEY    ", "SMITH     ", "HART      "
+    .byte "MILLICAN  ", "SCHUMACHER", "REED      ", "MASSEY    ", "SALINAS   "
+    .byte "FERRE     ", "MERCIER   ", "TATUM     ", "FARLEY    ", "SATENSTEIN"
+drv_full:
+    .byte "S. LANGDON   ", "D. KALITTA   ", "L. PRUETT    ", "A. BROWN     "
+    .byte "T. STEWART   ", "M. GORDON    ", "B. TORRENCE  ", "J. ASHLEY    "
+    .byte "W. SMITH     ", "J. HART      ", "C. MILLICAN  ", "T. SCHUMACHER"
+    .byte "S. REED      ", "S. MASSEY    ", "J. SALINAS   ", "C. FERRE     "
+    .byte "D. MERCIER   ", "T. TATUM III ", "S. FARLEY    ", "K. SATENSTEIN"
+drv_short_lo: .repeat 20, I
+    .byte <(drv_short + I*10)
+    .endrepeat
+drv_short_hi: .repeat 20, I
+    .byte >(drv_short + I*10)
+    .endrepeat
+drv_full_lo: .repeat 20, I
+    .byte <(drv_full + I*13)
+    .endrepeat
+drv_full_hi: .repeat 20, I
+    .byte >(drv_full + I*13)
+    .endrepeat
+; simulated runs: ms added to the base ET by points position
+; 16th place (the bump spot) lands around 3.80 s
+drv_skill:   .byte 0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,0
+sim_base_lo: .byte <3700, <3650, <3610
+sim_base_hi: .byte >3700, >3650, >3610
+; ladder slots by qualifying position: 1-16, 8-9, 4-13, 5-12, 2-15, 7-10, 3-14, 6-11
+ladder_seed: .byte 0,15, 7,8, 3,12, 4,11, 1,14, 6,9, 2,13, 5,10
+
+str_m_mode:  .byte "MODE",TXT_END
+str_single:  .byte "SINGLE RACE   ",TXT_END
+str_natl:    .byte "NATIONAL EVENT",TXT_END
+str_sure2:   .byte "PRESS A!",TXT_END
+str_blank8:  .byte "        ",TXT_END
+str_slip_ne: .byte "START=CONTINUE",TXT_END
+str_qorder:  .byte "QUALIFYING ORDER",TXT_END
+str_after:   .byte "AFTER SESSION    OF 4",TXT_END
+str_final:   .byte "FINAL ORDER",TXT_END
+str_notime:  .byte "NO TIME",TXT_END
+str_bump:    .byte "------ TOP 16 QUALIFY ------",TXT_END
+str_next:    .byte "PRESS START FOR SESSION",TXT_END
+str_qualno:  .byte "QUALIFIED NO.",TXT_END
+str_pstart:  .byte "PRESS START",TXT_END
+str_dnq:     .byte "DID NOT QUALIFY",TXT_END
+str_gover:   .byte "GAME OVER - PRESS START",TXT_END
+str_gover2:  .byte "PRESS START FOR MENU",TXT_END
+str_congrats:.byte "CONGRATULATIONS!",TXT_END
+str_anthem:  .byte "NATIONAL ANTHEM",TXT_END
+str_champ:   .byte "EVENT CHAMPION!",TXT_END
+str_elims:   .byte "ELIMINATIONS",TXT_END
+str_r1:      .byte "FIRST ROUND",TXT_END
+str_r2:      .byte "QUARTERFINALS",TXT_END
+str_r3:      .byte "SEMIFINALS",TXT_END
+str_r4:      .byte "FINAL",TXT_END
+str_vs:      .byte "VS",TXT_END
+str_elim:    .byte "ELIMINATED - GAME OVER",TXT_END
+str_torace:  .byte "PRESS START TO RACE",TXT_END

@@ -32,6 +32,7 @@ emu.addEventCallback(function()
   elseif step == 3 then
     if rp >= 2 then step = 4; t0 = f; shot("ambers") end
   elseif step == 4 then
+    if f - t0 == 4 then shot("ambers_lit") end
     if f - t0 >= %launch% then input.a = true end
     if rp >= 3 then once("green") end
     if rd(A.phase) >= 1 then step = 5; t0 = f end

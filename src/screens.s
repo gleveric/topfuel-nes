@@ -164,6 +164,7 @@ title_init:
     jsr set_banks_static
     jsr clear_oam
     jsr sound_off
+    jsr music_stop
     jsr clear_nt
     ; big logo "TOP FUEL" (row 3) and "1000" (row 6)
     ldx #0
@@ -195,12 +196,13 @@ title_init:
     cpx #4
     bne @lg2
     PRINT 2, 9, str_title2
-    PRINT 8, 12, str_m_start
-    PRINT 8, 14, str_m_play
-    PRINT 8, 16, str_m_diff
-    PRINT 8, 18, str_m_drv1
-    PRINT 8, 20, str_m_drv2
-    PRINT 8, 22, str_m_clear
+    PRINT 8, 11, str_m_start
+    PRINT 8, 13, str_m_mode
+    PRINT 8, 15, str_m_play
+    PRINT 8, 17, str_m_diff
+    PRINT 8, 19, str_m_drv1
+    PRINT 8, 21, str_m_drv2
+    PRINT 8, 23, str_m_clear
     jsr print_records
     lda #<menu_pal
     sta ptr
@@ -212,7 +214,15 @@ title_init:
     lda #1
     sta title_dirty
     jsr ppu_on
-    rts
+    lda #SONG_TITLE
+    jmp music_play
+
+start_game:
+    lda game_mode
+    beq @single
+    jmp ne_start
+@single:
+    jmp race_init
 
 ; draw 2x2 logo letter index t3 ($FF = blank) at row A, column Y (PPU off)
 big_letter:
@@ -258,14 +268,14 @@ title_frame:
     sta t0
     and #BTN_START
     beq @ns
-    jmp race_init
+    jmp start_game
 @ns:
     lda t0
     and #BTN_UP
     beq @nu
     dec menu_sel
     bpl @d
-    lda #5
+    lda #6
     sta menu_sel
     bne @d
 @nu:
@@ -274,7 +284,7 @@ title_frame:
     beq @nd
     inc menu_sel
     lda menu_sel
-    cmp #6
+    cmp #7
     bcc @d
     lda #0
     sta menu_sel
@@ -293,16 +303,25 @@ title_frame:
     lda t0
     and #BTN_A
     beq @draw
-    jmp race_init
+    jmp start_game
 @i1:
     cmp #1
+    bne @i1b
+    lda game_mode
+    eor #1
+    sta game_mode
+    jmp @dirty
+@i1b:
+    cmp #2
     bne @i2
+    lda game_mode              ; national event: always 1 player
+    bne @draw
     lda num_players
     eor #3                     ; 1 <-> 2
     sta num_players
     jmp @dirty
 @i2:
-    cmp #2
+    cmp #3
     bne @i3
     lda t0
     and #BTN_LEFT
@@ -324,12 +343,12 @@ title_frame:
     ldx t0
     cpx #BTN_A
     bne @draw
-    cmp #3
+    cmp #4
     bne @i4
     lda #0
     jmp name_init
 @i4:
-    cmp #4
+    cmp #5
     bne @i5
     lda #1
     jmp name_init
@@ -358,7 +377,7 @@ title_frame:
     txa
     asl a
     clc
-    adc #12
+    adc #11
     ldy #6
     jsr rc_addr
     lda #1
@@ -374,14 +393,30 @@ title_frame:
     jsr vq_end
     ldx t4
     inx
-    cpx #6
+    cpx #7
     bne @cur
+    ; mode
+    NTADDR 14, 13
+    lda #<str_single
+    sta ptr
+    lda #>str_single
+    sta ptr+1
+    lda game_mode
+    beq @sm
+    lda #<str_natl
+    sta ptr
+    lda #>str_natl
+    sta ptr+1
+@sm:
+    jsr vq_str
     ; players
-    NTADDR 20, 14
+    NTADDR 20, 15
     lda #<str_one
     sta ptr
     lda #>str_one
     sta ptr+1
+    lda game_mode
+    bne @p1
     lda num_players
     cmp #2
     bne @p1
@@ -392,7 +427,7 @@ title_frame:
 @p1:
     jsr vq_str
     ; difficulty
-    NTADDR 20, 16
+    NTADDR 20, 17
     lda difficulty
     asl a
     tay
@@ -408,7 +443,7 @@ title_frame:
     sta txt,x
     dex
     bpl @n1
-    NTADDR 20, 18
+    NTADDR 20, 19
     lda #NAME_LEN
     jsr vq_txt
     ldx #NAME_LEN-1
@@ -417,20 +452,20 @@ title_frame:
     sta txt,x
     dex
     bpl @n2
-    NTADDR 20, 20
+    NTADDR 20, 21
     lda #NAME_LEN
     jsr vq_txt
     ; clear-records prompt
-    NTADDR 8, 23
-    lda #<str_blank13
+    NTADDR 22, 23
+    lda #<str_blank8
     sta ptr
-    lda #>str_blank13
+    lda #>str_blank8
     sta ptr+1
     lda clear_arm
     beq @cb
-    lda #<str_sure
+    lda #<str_sure2
     sta ptr
-    lda #>str_sure
+    lda #>str_sure2
     sta ptr+1
 @cb:
     jsr vq_str
@@ -829,31 +864,20 @@ slip_init:
     jsr set_addr
     ldx #0
 @n1:
-    lda name1,x
+    lda drv_name1,x
     sta PPUDATA
     inx
     cpx #NAME_LEN
     bne @n1
     NTADDR 21, 6
-    lda num_players
-    cmp #2
-    beq @nm2
-    lda #<str_computer
-    sta ptr
-    lda #>str_computer
-    sta ptr+1
-    jsr print_at
-    jmp @vals
-@nm2:
     jsr set_addr
     ldx #0
 @n2:
-    lda name2,x
+    lda drv_name2,x
     sta PPUDATA
     inx
     cpx #NAME_LEN
     bne @n2
-@vals:
     ldx #0
     jsr slip_column
     ldx #1
@@ -862,13 +886,20 @@ slip_init:
     lda rec_et_car
     cmp #$FF
     beq @nr1
-    PRINT 6, 18, str_newet
+    PRINT 6, 19, str_newet
 @nr1:
     lda rec_mph_car
     cmp #$FF
     beq @nr2
-    PRINT 5, 19, str_newmph
+    PRINT 5, 20, str_newmph
 @nr2:
+    lda game_mode              ; national event: records are signed automatically
+    beq @single
+    jsr ne_autosign
+    jsr print_records
+    PRINT 8, 22, str_slip_ne
+    jmp @pal
+@single:
     jsr print_records
     lda rec_et_car
     and rec_mph_car
@@ -880,6 +911,7 @@ slip_init:
 @h: PRINT 8, 21, str_slip_h1
     PRINT 10, 22, str_slip_h2
 @pal:
+    jsr slip_trophy
     lda #<menu_pal
     sta ptr
     lda #>menu_pal
@@ -1039,6 +1071,10 @@ slip_frame:
     lda t0
     and #BTN_START
     beq @ns
+    lda game_mode
+    beq @again
+    jmp ne_after_race
+@again:
     jmp race_init
 @ns:
     lda t0

@@ -13,7 +13,7 @@ $md = "C:\Users\gleve\AppData\Local\Microsoft\WinGet\Packages\SourMesen.Mesen2_M
 $cfg = "$md\settings.json"
 Set-Content $cfg '{ "Debug": { "ScriptWindow": { "AllowIoOsAccess": true } }, "Nes": { "Port1": { "Type": "NesController" }, "Port2": { "Type": "NesController" } } }'
 $p = Start-Process "$md\Mesen.exe" -ArgumentList "--testrunner", "`"$root\topfuel.nes`"", "`"$tmp`"" -PassThru -NoNewWindow; $h = $p.Handle
-if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; "killed" }
+if (-not $p.WaitForExit(400000)) { Stop-Process -Id $p.Id -Force; "killed" }
 "exit=$($p.ExitCode)"
 Remove-Item $cfg -ErrorAction SilentlyContinue
 Remove-Item "$md\Saves", "$md\Debugger" -Recurse -Force -ErrorAction SilentlyContinue

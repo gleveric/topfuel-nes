@@ -33,7 +33,9 @@ race_init:
     jsr ppu_off
     jsr set_banks_static
     jsr clear_oam
+    jsr music_stop
     jsr sound_off
+    jsr setup_names
     ; nametables
     bit PPUSTATUS
     lda #$20
@@ -170,7 +172,7 @@ build_events:
     sta ev_scroll+18
     lda #0                     ; player 2 HUD
     sta ev_scroll+17
-    lda #BK_FONT
+    lda #BK_RFONT
     sta ev_r0
     sta ev_r0+17
     sta ev_r0+18
@@ -1663,31 +1665,20 @@ draw_hud_static:
     jsr set_addr
     ldx #0
 @n1:
-    lda name1,x
+    lda drv_name1,x
     sta PPUDATA
     inx
     cpx #NAME_LEN
     bne @n1
     NTADDR 5, 16
     jsr set_addr
-    lda num_players
-    cmp #2
-    beq @nm2
-    lda #<str_computer
-    sta ptr
-    lda #>str_computer
-    sta ptr+1
-    jsr print_at
-    jmp @blk
-@nm2:
     ldx #0
 @n2:
-    lda name2,x
+    lda drv_name2,x
     sta PPUDATA
     inx
     cpx #NAME_LEN
     bne @n2
-@blk:
     NTADDR 7, 1
     jsr set_addr
     lda #T_BLOCK
@@ -1722,8 +1713,10 @@ hud_update:
     ldx #1
     jsr temp_color
     sta pal_buf+10
-    ; numbers for one car per frame
+    ; numbers on even frames only, one car at a time (15 updates/s each)
     lda frame_cnt
+    lsr a
+    jcs @msgs
     and #1
     tax
     stx cur
@@ -2010,12 +2003,18 @@ build_oam:
     lda view_cbot,x
     sta clip_bot
     jsr draw_tree
-    ldx view
-    jsr calc_my_pos
-    ldx view
-    lda #0
-    jsr draw_car
+    ; the NES shows 8 sprites per line: when the cars sit side by side, swap which
+    ; one gets priority every frame so both flicker a little instead of losing parts
+    lda frame_cnt
+    and #1
+    beq @mine
     jsr draw_opp
+    jsr @own
+    jmp @nv
+@mine:
+    jsr @own
+    jsr draw_opp
+@nv:
     inc view
     lda view
     cmp #2
@@ -2031,6 +2030,12 @@ build_oam:
     bne @h
 @full:
     rts
+@own:
+    ldx view
+    jsr calc_my_pos
+    ldx view
+    lda #0
+    jmp draw_car
 
 ; place one 8x16 sprite (spr_x/spr_y 16 bit, top-left), with clipping
 put_spr:
@@ -2180,6 +2185,9 @@ draw_car:
 @ns:
     lda t6
     bne @body
+    lda t5                     ; chute / flames / smoke only on the car this view follows
+    cmp view                   ; (keeps side-by-side cars under 8 sprites a line)
+    bne @body
     ldx t5
     lda car_chute,x
     beq @nochute
@@ -2223,6 +2231,9 @@ draw_car:
     sta ptr+1
     jsr draw_meta
     lda t6
+    bne @r
+    lda t5
+    cmp view
     bne @r
     ldx t5
     lda car_flags,x
@@ -2381,7 +2392,9 @@ draw_opp:
     lda t6
     jmp draw_car
 
-; christmas tree (pro tree) for both lanes
+; christmas tree (pro tree) between the lanes: left column = left lane, middle =
+; housing and pole, right column = right lane (mirrored)
+TREE_X = 116
 draw_tree:
     lda race_phase
     cmp #3
@@ -2393,79 +2406,116 @@ draw_tree:
     cmp #150
     jcs @r
 @vis:
+    ; lit bulb colour: amber, then green once the tree has gone green
+    ldy #$28
+    lda race_phase
+    cmp #3
+    bcc @pc
+    ldy #$2A
+@pc:
+    sty pal_buf+26
+    lda #0
+    sta spr_x+1
+    sta spr_y+1
+    ; middle column: housing, pole, foot
+    lda #TREE_X+8
+    sta spr_x
+    lda #2
+    sta spr_attr
+    sta t6
+    lda #(28*2+1)
+    ldx #(31*2+1)
+    ldy #(35*2+1)
+    jsr tree_col
     lda #0
     sta t5
 @lane:
     ldx t5
-    lda tree_x,x
+    lda #TREE_X
+    ldy #2
+    cpx #0
+    beq @l0
+    lda #TREE_X+16
+    ldy #($40|2)
+@l0:
     sta spr_x
-    lda #0
-    sta spr_x+1
-    sta spr_y+1
-    lda hz
-    sec
-    sbc #30
-    sta spr_y
+    sty spr_attr
+    sty t6
+    ; box: pre-stage / stage bulbs
     lda car_flags,x
     and #(F_PRESTAGE|F_STAGE)
-    sta t6
-    lda race_phase
-    cmp #2
-    bcc @na
-    lda t6
-    ora #4
-    sta t6
-@na:
-    lda t6
     clc
     adc #24
     asl a
     ora #1
-    sta spr_tile
-    lda #2
-    sta spr_attr
-    jsr put_spr
-    lda spr_y
-    clc
-    adc #16
-    sta spr_y
-    lda t6
-    lsr a
-    lsr a
-    clc
-    adc #32
-    asl a
-    ora #1
-    sta spr_tile
-    jsr put_spr
-    lda spr_y
-    clc
-    adc #16
-    sta spr_y
-    ldx t5
-    lda #(34*2+1)
-    sta spr_tile
+    pha
+    ; ambers: lit while the tree counts down
+    lda #(29*2+1)
+    ldy race_phase
+    cpy #2
+    bne @am
+    lda #(30*2+1)
+@am:
+    pha
+    ; bottom: red (foul) or green
     lda car_dq,x
     cmp #1
     beq @red
     cmp #DQ_TIMEOUT
-    bne @ng
-@red:
-    lda #(36*2+1)
-    sta spr_tile
-    lda #0
-    sta spr_attr
-    beq @put
-@ng:
+    beq @red
+    ldy #(32*2+1)
     lda race_phase
     cmp #3
-    bcc @put
-    lda #(35*2+1)
-    sta spr_tile
-@put:
-    jsr put_spr
+    bcc @bt
+    ldy #(33*2+1)
+    bne @bt
+@red:
+    lda t6                     ; red bulb uses the red car palette (no. 0)
+    and #$40
+    sta t6
+    ldy #(34*2+1)
+@bt:
+    pla
+    tax
+    pla
+    jsr tree_col
     inc t5
     lda t5
     cmp #2
     jne @lane
 @r: rts
+
+; one 8-wide tree column at spr_x: tiles A (box), X (middle), Y (bottom);
+; box and middle use spr_attr, the bottom sprite uses attribute t6
+tree_col:
+    stx t4
+    sty t7
+    pha
+    lda hz
+    sec
+    sbc #30
+    sta spr_y
+    pla
+    sta spr_tile
+    jsr put_spr
+    lda spr_y
+    clc
+    adc #16
+    sta spr_y
+    lda t4
+    sta spr_tile
+    jsr put_spr
+    lda spr_y
+    clc
+    adc #16
+    sta spr_y
+    lda t7
+    sta spr_tile
+    lda spr_attr
+    pha
+    lda t6
+    sta spr_attr
+    jsr put_spr
+    pla
+    sta spr_attr
+    rts

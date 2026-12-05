@@ -66,69 +66,79 @@ static class Gfx
     }
 
     // ---------------------------------------------------------------- sprites
-    static readonly string[] CarArt = {
-        "................................",
-        "..wwwwwwwwwwwwwwwwwwwwwwwwwwww..",
-        "..cccccccccccccccccccccccccccc..",
-        "..cccccccccccccccccccccccccccc..",
-        "..ckkkkkkkkkkkkkkkkkkkkkkkkkkc..",
-        "..ck..........kwwk..........kc..",
-        "..ck..........kwwk..........kc..",
-        "..kk.........kwwwwk.........kk..",
-        ".............kwkkwk.............",
-        ".............kwwwwk.............",
-        "............kkkkkkkk............",
-        "...........cckkkkkkcc...........",
-        "...........cccwwwwccc...........",
-        "..kkkkkk...cccccccccc...kkkkkk..",
-        ".kkkkkkkk..cccccccccc..kkkkkkkk.",
-        "kkkkkkkkkk.cccwwwwccc.kkkkkkkkkk",
-        "kwkkkkkkwk.cccccccccc.kwkkkkkkwk",
-        "kwkkkkkkwk.cccccccccc.kwkkkkkkwk",
-        "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
-        "kwkkkkkkwkkkccwwwwcckkkwkkkkkkwk",
-        "kwkkkkkkwk..cccccccc..kwkkkkkkwk",
-        "kkkkkkkkkk..cwwwwwwc..kkkkkkkkkk",
-        "kwkkkkkkwk............kwkkkkkkwk",
-        "kwkkkkkkwk............kwkkkkkkwk",
-        "kkkkkkkkkk............kkkkkkkkkk",
-        "kwkkkkkkwk............kwkkkkkkwk",
-        "kwkkkkkkwk............kwkkkkkkwk",
-        "kkkkkkkkkk............kkkkkkkkkk",
-        "kwkkkkkkwk............kwkkkkkkwk",
-        "kkkkkkkkkk............kkkkkkkkkk",
-        ".kkkkkkkk..............kkkkkkkk.",
-        "..kkkkkk................kkkkkk..",
-    };
+    // dragster seen from behind, 24x40: tall rear wing on struts with
+    // cross-bracing, blown engine with headers, fat rear tires
+    // (k = black, c = team colour, w = white)
+    const int CarW = 24, CarH = 40;
+    static readonly string[] CarArt = BuildCarArt();
+    static string[] BuildCarArt()
+    {
+        var top = new[] {
+            "........................",
+            ".kkkkkkkkkkkkkkkkkkkkkk.",
+            ".kwwwwwwwwwwwwwwwwwwwwk.",
+            ".kcccccccccccccccccccck.",
+            ".kkkkkkkkkkkkkkkkkkkkkk.",
+            ".kk......k....k......kk.",
+            "..k......kk..kk......k..",
+            ".........k.kk.k.........",
+            ".........k.kk.k.........",
+            ".........kk..kk.........",
+            ".........k.kk.k.........",
+            ".........kk..kk.........",
+            ".........k.kk.k.........",
+            "........kkwwwwkk........",
+            ".......kkkkkkkkkk.......",
+            "...w...kcckwwkcck...w...",
+            "..w.w..kcckwwkcck..w.w..",
+            "...wwwwkkkkkkkkkkwwww...",
+            ".kkkkk.kcccccccck.kkkkk.",
+            "kkkkkkk.kkkkkkkk.kkkkkkk",
+        };
+        string[] T = { "kcccckk", "kcwcckk", "kccckkk", "kckkkkk", "kkkkkkk", "kwkkkkk", ".kkkkk.", "......." };
+        string[] C = { ".kkkkkkkk.", ".kwkkkkwk.", "..kcccck..", "..kkkkkk..", "...k..k...", "...kkkk...", ".........." };
+        int[,] rows = { {0,0},{1,1},{1,2},{2,3},{2,4},{3,5},{4,4},{5,5},{4,4},{4,5},{5,4},{4,5},{4,4},{5,5},{4,4},{4,5},{6,4},{7,5},{7,6},{7,6} };
+        var art = new List<string>(top);
+        for (int i = 0; i < rows.GetLength(0); i++)
+        {
+            string l = T[rows[i, 0]], c = C[rows[i, 1]];
+            art.Add(l + c + new string(l.Reverse().ToArray()));
+        }
+        foreach (var s in art) if (s.Length != CarW) throw new Exception("car art row " + s);
+        if (art.Count != CarH) throw new Exception("car art rows " + art.Count);
+        return art.ToArray();
+    }
 
+    // header flames shooting up and out to the side (left side; right is mirrored)
     static readonly string[][] FlameArt = {
-        new[]{ "........","........","...r....","...r....","..ror...","..ror...","..ror...","..oyo...",".roywor.",".royyor.","..oyyo..","..owwo..","...ww...","...ww...","........","........" },
-        new[]{ "....r...","...rr...","...ror..","..roor..","..roor..",".rooyor.",".roywor.",".royyor.",".royyor.","..oyyo..","..owwo..","..owwo..","...ww...","...ww...","........","........" },
-        new[]{ "........","........","........","........","...r....","..ror...","..ror...","..oyo...","..oyo...","..oyo...","..owo...","..owo...","...w....","...w....","........","........" },
+        new[]{ "r.......","rr......",".rr.....",".ror....","..ror...","..roor..","..rooor.","...royor","...royyo","....ryyo","....rywo",".....oww",".....oww","......ww","......w.","........" },
+        new[]{ "........","r.......",".r......",".rr.....",".ror....","..ror...","..roor..","...royo.","...royor","....ryyo","....rywo",".....oww",".....oww","......ww","......w.","........" },
+        new[]{ "........","........","........","r.......",".r......",".rr.....","..ror...","..roor..","...royo.","...ryyo.","....rywo",".....oww",".....oww","......ww","......w.","........" },
     };
     static readonly string[][] SmokeArt = {
         new[]{ "........","..ww....",".wwww...",".wwwww..","wwwwwww.","wwwwwwww","wwwwwww.",".wwwwww.","..wwww..","...ww...","......w.",".....www","....wwww","....wwww",".....ww.","........" },
         new[]{ "...ww...","..wwww..",".wwwwww.","wwwwwwww","wwww.www","wwwwwwww",".wwwwww.","..wwww..","........","..www...",".wwwww..","wwwwwww.","wwwwwwww",".wwwwww.","..wwww..","........" },
         new[]{ "........","........",".w...w..","www.www.",".wwwww..","..www...",".wwwww..","wwwwwww.","w.www.w.","..www...",".wwwww..","wwwwwww.",".wwwww..","..w.w...","........","........" },
     };
-    // parachute, 16x16 (white/red stripes, w=1, y=2(orange) r=3)
+    // parachute trailing behind the car, 24x16: shroud lines from the car at the top,
+    // the canopy full of air below (white/red stripes, w=1, y=2(orange) r=3)
     static readonly string[] ChuteArt = {
-        "......wwww......",
-        "...wwwrrrrwww...",
-        "..wrrrwwwwrrrw..",
-        ".wwwwrrrrrrwwww.",
-        "wrrrrwwwwwwrrrrw",
-        "wwwwwrrrrrrwwwww",
-        "w.w..w....w..w.w",
-        ".w...w....w...w.",
-        ".w....w..w....w.",
-        "..w...w..w...w..",
-        "..w....ww....w..",
-        "...w...ww...w...",
-        "....w..ww..w....",
-        ".....w.ww.w.....",
-        "......wwww......",
-        ".......ww.......",
+        "...........ww...........",
+        "..........w..w..........",
+        ".........w.ww.w.........",
+        "........w..ww..w........",
+        ".......w...ww...w.......",
+        "......w...w..w...w......",
+        ".....w....w..w....w.....",
+        "....w....w....w....w....",
+        "...w.....w....w.....w...",
+        "..wwwwwwwwwwwwwwwwwwww..",
+        ".wrrrrwwwwrrrrwwwwrrrrw.",
+        "wwrrrrwwwwrrrrwwwwrrrrww",
+        "wrrrrrwwwwrrrrwwwwrrrrrw",
+        ".wrrrrrwwwwrrrrwwwwrrrw.",
+        "..wwwwrrrrrrrrrrrrwwww..",
+        "....wwwwwwwwwwwwwwww....",
     };
 
     static int ArtColor(char ch) => ch switch
@@ -139,6 +149,68 @@ static class Gfx
     {
         'w' => 1, 'y' => 1, 'o' => 2, 'r' => 3, _ => 0
     };
+
+    // trophy 24x32
+    static readonly string[] TrophyArt = {
+        "........................",
+        "...ggggggggggggggggg....",
+        "..ghhhhhggggggggggggd...",
+        "dddghhhggggggggggggdddd.",
+        "d..ghhggggggggggggd...d.",
+        "d..ghhggggggggggggd...d.",
+        "d...ghgggggggggggd....d.",
+        "d...ghgggggggggggd....d.",
+        ".d..ghgggggggggggd...d..",
+        "..d..ghgggggggggd...d...",
+        "...dddhgggggggggdddd....",
+        "......ghgggggggd........",
+        ".......ghgggggd.........",
+        "........ghgggd..........",
+        ".........gggd...........",
+        "..........gd............",
+        "..........gd............",
+        "..........gd............",
+        ".........ghgd...........",
+        "........ghgggd..........",
+        ".......ghgggggd.........",
+        "......dddddddddd........",
+        ".....dggggggggggd.......",
+        ".....dghhhhhhhhgd.......",
+        ".....dgggggggggd........",
+        "....dddddddddddddd......",
+        "....dggggggggggggd......",
+        "....dgg........ggd......",
+        "....dgghhhhhhhhggd......",
+        "....dggggggggggggd......",
+        "....dddddddddddddd......",
+        "........................",
+    };
+    static int TrophyPx(int x, int y)
+    {
+        char ch = TrophyArt[y][x];
+        return ch switch { 'd' => 1, 'g' => 2, 'h' => 3, _ => 0 };
+    }
+
+    // waving US flag inside a 128x80 area (palette: 1 red, 2 white, 3 blue)
+    static int FlagPx(int sx, int sy, int k)
+    {
+        const double W = 120, H = 65, A = 5, L = 70;
+        double u = sx + 0.5;
+        if (u >= W) return 0;
+        double ph = 2 * Math.PI * k / 8;
+        double dy = A * (u / W) * Math.Sin(2 * Math.PI * u / L - ph);
+        double v = sy + 0.5 - 7 - dy;
+        if (v < 0 || v >= H) return 0;
+        if (u < 50 && v < 35)
+        {
+            int col = (int)(u / 8.3), row = (int)(v / 5.8);
+            double cx = col * 8.3 + 4.15 + ((row & 1) != 0 ? 4.15 : 0), cy = row * 5.8 + 2.9;
+            if ((row & 1) != 0 && col == 5) return 3;
+            if (Math.Abs(u - cx) < 1.1 && Math.Abs(v - cy) < 1.1) return 2;
+            return 3;
+        }
+        return ((int)(v / 5)) % 2 == 0 ? 1 : 2;
+    }
 
     // write one 8x16 sprite (pair k) from a pixel getter
     static void PutSprite16(int pair, Func<int, int, int> px)
@@ -153,14 +225,14 @@ static class Gfx
         PutTile(74, pair * 2 + 1, bot);
     }
 
-    static int CarPx(int x, int y) => (x < 0 || y < 0 || x >= 32 || y >= 32) ? 0 : ArtColor(CarArt[y][x]);
+    static int CarPx(int x, int y) => (x < 0 || y < 0 || x >= CarW || y >= CarH) ? 0 : ArtColor(CarArt[y][x]);
 
     // scaled car: w x h pixels, sample from 32x32
     static int ScaledCar(int x, int y, int w, int h)
     {
         if (x >= w || y >= h || x < 0 || y < 0) return 0;
         // majority-ish sampling: take the center sample of the source box
-        int sx = (int)((x + 0.5) * 32 / w), sy = (int)((y + 0.5) * 32 / h);
+        int sx = (int)((x + 0.5) * CarW / w), sy = (int)((y + 0.5) * CarH / h);
         return CarPx(sx, sy);
     }
 
@@ -194,7 +266,7 @@ static class Gfx
         {
             double ax = Math.Abs(Xf);
             if (mode == 1) return 3;                        // white starting line
-            if (mode == 2) return (((x >> 2) + (r >> 1)) & 1) == 0 ? 3 : 0;   // checkered finish
+            if (mode == 2) return (((x >> 2) + (r >> 1)) & 1) == 0 ? 3 : 1;   // checkered finish (white / dark)
             if (mode == 3) { int h = Gravel[(r & 7) * 8 + (x & 7)]; return h; } // sand trap
             if (ax < 3.2) return 3;                         // center line
             double local = Math.Abs(ax - 40);               // from lane center
@@ -299,6 +371,37 @@ static class Gfx
         { var t = new Tile(); for (int y = 4; y < 8; y++) for (int x = 0; x < 8; x++) t.p[y * 8 + x] = 1; for (int x = 0; x < 8; x += 2) t.p[5 * 8 + x] = 2; PutTile(1, 10, t); } // 74 low stand
         // 75: cursor arrow (color 3)
         { var t = new Tile(); int[] w = { 1, 3, 5, 7, 5, 3, 1 }; for (int y = 0; y < 7; y++) for (int x = 0; x < (w[y] + 1) / 2 + 1; x++) t.p[y * 8 + 1 + x] = 3; PutTile(1, 11, t); }
+        // ---- race font bank 78/79: the race screen's backdrop is grass green, so the
+        // HUD font gets a black background (colour 3) and the sky tiles a blue one
+        // (sky palette: 1 grey, 2 white, 3 blue)
+        for (int i = 0; i < 64; i++)
+        {
+            var t = GlyphTile(glyphs[i], 1);
+            for (int k = 0; k < 64; k++) if (t.p[k] == 0) t.p[k] = 3;
+            PutTile(78, i, t);
+        }
+        { var t = Solid(2, true); for (int k = 0; k < 64; k++) if (t.p[k] == 0) t.p[k] = 3; PutTile(79, 0, t); } // 64 tire block
+        Tile SkyTile(string[] a) { var t = new Tile(); for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) t.p[y * 8 + x] = (byte)(a[y][x] == 'w' ? 2 : a[y][x] == 'g' ? 1 : 3); return t; }
+        PutTile(79, 4, SkyTile(new[] { "........", "..www...", ".wwwww..", "wwwwwwww", ".wwwwww.", "........", "........", "........" })); // 68 cloud
+        PutTile(79, 5, SkyTile(new[] { "........", "........", "........", "....ww..", "..wwwww.", ".wwwwwww", "........", "........" })); // 69 small cloud
+        PutTile(79, 6, SkyTile(new[] { "........", ".wgwgwg.", ".gwgwgw.", ".wgwgwg.", "...gg...", "...gg...", "...gg...", "...gg..." })); // 70 light tower
+        PutTile(79, 7, SkyTile(new[] { "...gg...", "...gg...", "...gg...", "...gg...", "...gg...", "...gg...", "...gg...", "...gg..." })); // 71 pole
+        var rnd2 = new Random(7);
+        for (int k = 0; k < 2; k++)
+        {   // 72,73 crowd: grey stands with white / blue specks
+            var t = new Tile();
+            for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++)
+                {
+                    int v = 1;
+                    if (y == 0) v = rnd2.Next(3) == 0 ? 1 : 3;
+                    else if (rnd2.Next(7) == 0) v = 2;
+                    else if (rnd2.Next(9) == 0) v = 3;
+                    t.p[y * 8 + x] = (byte)v;
+                }
+            PutTile(79, 8 + k, t);
+        }
+        PutTile(79, 10, SkyTile(new[] { "wwwwwwww", "gggggggg", "gggggggg", "ggggggg.", "gggggggg", "gggggggg", "gggggggg", "ggggggg." })); // 74 grandstand wall
+
         // big logo letters 2x scaled with shadow: "TOPFUEL10"  -> tiles 80 + 4*i
         string logo = "TOPFUEL10";
         for (int i = 0; i < logo.Length; i++)
@@ -404,6 +507,7 @@ static class Gfx
                 bool tower = col % 9 == 4;
                 SetNT(col, skyRow + 1, tower ? 70 : (r2.Next(10) == 0 ? 69 : 0));
                 SetNT(col, skyRow + 2, (col % 9 == 4) ? 71 : (72 + (col & 1)));
+                SetNT(col, skyRow + 3, 74);
             }
             // attributes: hud -> pal 1/2, sky -> 3, track -> 0
             for (int col = 0; col < 64; col += 2)
@@ -411,6 +515,7 @@ static class Gfx
                 for (int row = hudRow; row < hudRow + 2; row++) SetAttr(col, row, 1 + half);
                 for (int row = skyRow; row < skyRow + 4; row++) SetAttr(col, row, 3);
                 for (int row = trackRow; row < trackRow + 8; row++) SetAttr(col, row, 0);
+                if (half == 0) for (int row = 14; row < 16; row++) SetAttr(col, row, 1);   // black gap
             }
         }
         // separator rows 14,15 stay tile 0 (blank)
@@ -418,11 +523,12 @@ static class Gfx
 
         // ---------------- sprites (bank 20/21 as one 2 KB bank at $1000)
         // pair 0 blank
-        for (int r = 0; r < 2; r++) for (int c = 0; c < 4; c++)
-            { int cc = c, rr = r; PutSprite16(1 + r * 4 + c, (x, y) => CarPx(cc * 8 + x, rr * 16 + y)); }
-        // medium 24x24 -> 3 cols x 2 rows, pairs 9..14
-        for (int r = 0; r < 2; r++) for (int c = 0; c < 3; c++)
-            { int cc = c, rr = r; PutSprite16(9 + r * 3 + c, (x, y) => ScaledCar(cc * 8 + x, rr * 16 + y, 24, 24)); }
+        // big 24x40 -> 3 cols x 3 rows, pairs 46..54
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++)
+            { int cc = c, rr = r; PutSprite16(46 + r * 3 + c, (x, y) => CarPx(cc * 8 + x, rr * 16 + y)); }
+        // medium 16x26 -> 2 cols x 2 rows (bottom aligned), pairs 9..12
+        for (int r = 0; r < 2; r++) for (int c = 0; c < 2; c++)
+            { int cc = c, rr = r; PutSprite16(9 + r * 2 + c, (x, y) => ScaledCar(cc * 8 + x, rr * 16 + y - 6, 16, 26)); }
         // small 16x16 -> pairs 15,16
         for (int c = 0; c < 2; c++) { int cc = c; PutSprite16(15 + c, (x, y) => ScaledCar(cc * 8 + x, y, 16, 16)); }
         // tiny 8x8 at bottom of 8x16 -> pair 17
@@ -430,36 +536,89 @@ static class Gfx
         // flames 18..20, smoke 21..23
         for (int f = 0; f < 3; f++) { int ff = f; PutSprite16(18 + f, (x, y) => FxColor(FlameArt[ff][y][x])); }
         for (int f = 0; f < 3; f++) { int ff = f; PutSprite16(21 + f, (x, y) => SmokeArt[ff][y][x] == 'w' ? 1 : 0); }
-        // tree: S1 (pre,stage,amber) 8 variants pairs 24..31 ; S2 (amber2/3) 32..33 ; S3 34..36
-        for (int v = 0; v < 8; v++)
+        // christmas tree, 24x48 in three 8-wide columns: left lane bulbs, pole,
+        // right lane (= left mirrored). Colours: 1 black, 2 lit bulb, 3 white outline
+        int[,] NewImg() => new int[8, 16];
+        void Bulb5(int[,] im, int cx, int cy, bool lit)
         {
-            var img = new int[8, 16];
-            bool pre = (v & 1) != 0, stg = (v & 2) != 0, amb = (v & 4) != 0;
-            // prestage: two small bulbs at y 1-2, stage at y 4-5
-            for (int x = 0; x < 8; x++) { }
-            foreach (int bx in new[] { 1, 5 })
-            {
-                for (int yy = 1; yy < 3; yy++) for (int xx = bx; xx < bx + 2; xx++) img[xx, yy] = pre ? 2 : 1;
-                for (int yy = 4; yy < 6; yy++) for (int xx = bx; xx < bx + 2; xx++) img[xx, yy] = stg ? 2 : 1;
-            }
-            Bulb(img, 4, 12, amb ? 2 : 1);
-            int[,] im = img; PutSprite16(24 + v, (x, y) => im[x, y]);
+            for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++)
+                {
+                    if (Math.Abs(dx) == 2 && Math.Abs(dy) == 2) continue;
+                    int x = cx + dx, y = cy + dy;
+                    if (x < 0 || x > 7 || y < 0 || y > 15) continue;
+                    im[x, y] = (Math.Abs(dx) == 2 || Math.Abs(dy) == 2) ? 3 : (lit ? 2 : 1);
+                }
+        }
+        void Arm(int[,] im, int y, int x0, int x1)
+        { for (int x = x0; x <= x1; x++) { im[x, y - 1] = 3; im[x, y] = 1; im[x, y + 1] = 3; } }
+        for (int v = 0; v < 4; v++)
+        {   // 24..27: left box with pre-stage / stage bulbs
+            var im = NewImg();
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 8; x++) im[x, y] = (y == 0 || y == 15 || x == 0) ? 3 : 1;
+            Bulb5(im, 4, 4, (v & 1) != 0);
+            Bulb5(im, 4, 10, (v & 2) != 0);
+            PutSprite16(24 + v, (x, y) => im[x, y]);
+        }
+        {   // 28: middle of the box ("PRE-STAGE" / "STAGE" lettering suggested by dashes)
+            var im = NewImg();
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 8; x++) im[x, y] = (y == 0 || y == 15) ? 3 : 1;
+            foreach (int x in new[] { 1, 2, 4, 5, 6 }) { im[x, 4] = 3; im[x, 10] = 3; }
+            PutSprite16(28, (x, y) => im[x, y]);
         }
         for (int v = 0; v < 2; v++)
-        {
-            var img = new int[8, 16];
-            Bulb(img, 4, 4, v == 1 ? 2 : 1); Bulb(img, 4, 12, v == 1 ? 2 : 1);
-            int[,] im = img; PutSprite16(32 + v, (x, y) => im[x, y]);
+        {   // 29/30: three amber bulbs off / on
+            var im = NewImg();
+            foreach (int cy in new[] { 2, 7, 12 }) { Bulb5(im, 3, cy, v == 1); Arm(im, cy, 6, 7); }
+            PutSprite16(29 + v, (x, y) => im[x, y]);
         }
+        int[,] Pole(int[] arms, bool foot)
         {
-            // 34: green off/red off ; 35: green on ; 36: red on (drawn with palette 0: 1=black,2=red)
-            var a = new int[8, 16]; Bulb(a, 4, 4, 1); Bulb(a, 4, 12, 1); PutSprite16(34, (x, y) => a[x, y]);
-            var b = new int[8, 16]; Bulb(b, 4, 4, 3); Bulb(b, 4, 12, 1); PutSprite16(35, (x, y) => b[x, y]);
-            var c = new int[8, 16]; Bulb(c, 4, 4, 1); Bulb(c, 4, 12, 2); PutSprite16(36, (x, y) => c[x, y]);
+            var im = NewImg();
+            for (int y = 0; y < 16; y++) { im[1, y] = 3; im[6, y] = 3; for (int x = 2; x < 6; x++) im[x, y] = 1; }
+            foreach (int cy in arms) { Arm(im, cy, 0, 1); Arm(im, cy, 6, 7); for (int x = 2; x < 6; x++) im[x, cy - 1] = im[x, cy + 1] = 1; }
+            if (foot) { for (int x = 0; x < 8; x++) { im[x, 13] = x == 0 || x == 7 ? 3 : 1; im[x, 14] = x == 0 || x == 7 ? 3 : 1; im[x, 15] = 3; } }
+            return im;
         }
-        // chute 37,38
-        for (int c = 0; c < 2; c++) { int cc = c; PutSprite16(37 + c, (x, y) => FxColor(ChuteArt[y][cc * 8 + x])); }
+        { var im = Pole(new[] { 2, 7, 12 }, false); PutSprite16(31, (x, y) => im[x, y]); }
+        for (int v = 0; v < 3; v++)
+        {   // 32 none lit, 33 green (top) lit, 34 red (bottom) lit - red is drawn with the red car palette
+            var im = NewImg();
+            Bulb5(im, 3, 3, v == 1); Arm(im, 3, 6, 7);
+            Bulb5(im, 3, 10, v == 2); Arm(im, 10, 6, 7);
+            PutSprite16(32 + v, (x, y) => im[x, y]);
+        }
+        { var im = Pole(new[] { 3, 10 }, true); PutSprite16(35, (x, y) => im[x, y]); }
+        // chute 37,38,39
+        for (int c = 0; c < 3; c++) { int cc = c; PutSprite16(37 + c, (x, y) => FxColor(ChuteArt[y][cc * 8 + x])); }
 
+
+        // trophy 40..45: 24x32 gold cup (1 dark/base, 2 gold, 3 highlight)
+        for (int r = 0; r < 2; r++) for (int c = 0; c < 3; c++)
+            { int cc = c, rr = r; PutSprite16(40 + r * 3 + c, (x, y) => TrophyPx(cc * 8 + x, rr * 16 + y)); }
+
+        // ---- waving flag: 8 frames, each two 2 KB banks (80 + 4k: font + flag tiles 0..63,
+        // 82 + 4k: flag tiles 64..159 + pole tiles 224/225)
+        for (int k = 0; k < 8; k++)
+        {
+            int b0 = 80 + 4 * k, b1 = 82 + 4 * k;
+            for (int i = 0; i < 64; i++) PutTile(b0, i, GlyphTile(glyphs[i], 1));
+            for (int ti = 0; ti < 160; ti++)
+            {
+                var t = new Tile();
+                int tc = ti % 16, tr = ti / 16;
+                for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++)
+                        t.p[y * 8 + x] = (byte)FlagPx(tc * 8 + x, tr * 8 + y, k);
+                if (ti < 64) PutTile(b0, 64 + ti, t); else PutTile(b1, ti - 64, t);
+            }
+            // 224 gold ball, 225 pole (palette: 1 grey, 2 white, 3 gold)
+            var ball = new Tile();
+            for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++)
+                { double dx = x - 5.5, dy = y - 4.5; if (dx * dx + dy * dy < 7) ball.p[y * 8 + x] = 3; if (y == 7) ball.p[y * 8 + 5] = ball.p[y * 8 + 6] = 1; }
+            PutTile(b1, 96, ball);
+            var pole = new Tile();
+            for (int y = 0; y < 8; y++) { pole.p[y * 8 + 5] = 2; pole.p[y * 8 + 6] = 1; }
+            PutTile(b1, 97, pole);
+        }
         File.WriteAllBytes(Path.Combine(root, "build/chr.bin"), chr);
 
         // ---------------- tables include
@@ -473,6 +632,23 @@ static class Gfx
         Words("accel_tab", Physics.AccelTable());
         Words("drag_tab", Physics.DragTable());
         Words("chute_tab", Physics.ChuteTable());
+
+        // music: pulse period for note n (n = 1 -> C2 ... ); 0 = rest
+        var per = new ushort[97];
+        for (int n = 1; n < 97; n++)
+        {
+            double f = 440.0 * Math.Pow(2, (35 + n - 69) / 12.0);
+            per[n] = (ushort)Math.Min(2047, Math.Round(1789773.0 / (16 * f) - 1));
+        }
+        Words("note", per);
+        string[] nn = { "C", "CS", "D", "DS", "E", "F", "FS", "G", "GS", "A", "AS", "B" };
+        string[] fl = { "", "DB", "", "EB", "", "", "GB", "", "AB", "", "BB", "" };
+        for (int n = 1; n < 97; n++)
+        {
+            int midi = 35 + n, o = midi / 12 - 1, s = midi % 12;
+            sb.AppendLine($"N_{nn[s]}{o} = {n}");
+            if (fl[s] != "") sb.AppendLine($"N_{fl[s]}{o} = {n}");
+        }
         // opponent depth table: index = rel feet + 16 (rel -16..239) -> screen row offset r (0..255; 255 = not visible)
         var dep = new byte[256];
         for (int i = 0; i < 256; i++)

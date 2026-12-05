@@ -27,8 +27,9 @@ BTN_LEFT  = $02
 BTN_RIGHT = $01
 
 CTRL_BASE = %10100000          ; NMI on, 8x16 sprites, BG at $0000
-MASK_ON   = %00011000          ; hide left 8 px (hides scroll seams)
-IRQ_DELAY = 8
+MASK_ON   = %00011110          ; BG + sprites, left 8 px shown
+MASK_CLIP = %00011100          ; same, BG hidden in the left 8 px
+IRQ_DELAY = 1
 
 OAM       = $0200
 
@@ -36,6 +37,13 @@ ST_TITLE  = 0
 ST_NAME   = 1
 ST_RACE   = 2
 ST_SLIP   = 3
+ST_STAND  = 4                  ; national event: qualifying order
+ST_FLAG   = 5                  ; national event: flag + anthem
+ST_LADDER = 6                  ; national event: elimination ladder
+
+NE_FIELD  = 20                 ; drivers at a national event
+NE_ME     = 19                 ; the player's driver number
+BK_FLAG   = 80                 ; waving flag frames: 80 + 4k (R0), 82 + 4k (R1)
 
 NAME_LEN  = 10
 TXT_END   = $FF
@@ -48,7 +56,8 @@ T_BLOCK   = 64                 ; tire temperature block (colour 2)
 ; CHR 1 KB bank numbers
 ; CHR banks (1 KB numbers). Background uses two 2 KB banks (R0 = tiles 0-127,
 ; R1 = tiles 128-255), sprites four 1 KB banks (R2-R5).
-BK_FONT   = 0                  ; font / HUD / sky
+BK_FONT   = 0                  ; font / menus
+BK_RFONT  = 78                 ; race HUD (black background) / daytime sky
 BK_TRK    = 2                  ; static track tiles, + 2*mode
 BK_ANIM   = 10                 ; wall tiles, + 2*(4*phase + mode)
 BK_SPR    = 74
@@ -119,6 +128,8 @@ ct:         .res 3             ; crossing tick
 view:       .res 1
 hz:         .res 1
 nmi_on:     .res 1
+plain_r0:   .res 1             ; BG banks for plain (non-race) screens
+plain_r1:   .res 1
 
 ; ---------------------------------------------------------------------
 .segment "BSS"
@@ -227,6 +238,40 @@ snd_timer:  .res 1
 last_phase: .res 1
 stage_timer:.res 2
 
+; names shown on the race HUD and the time slip (NAME_LEN each)
+drv_name1:  .res NAME_LEN
+drv_name2:  .res NAME_LEN
+trophy_x:   .res 1             ; 0 = no trophy on the time slip
+
+; national event
+game_mode:  .res 1             ; 0 single race, 1 national event
+ne_stage:   .res 1             ; 0 qualifying, 1 eliminations
+ne_sess:    .res 1             ; qualifying sessions run (0..4)
+ne_opp:     .res 1             ; current opponent's driver number
+ne_cnt:     .res 1             ; drivers left in the ladder (16, 8, 4, 2, 1)
+ne_round:   .res 1
+ne_over:    .res 1             ; 0 going, 1 out, 2 champion
+ne_best_lo: .res NE_FIELD      ; best qualifying ET in ms ($FFFF = none)
+ne_best_hi: .res NE_FIELD
+ne_order:   .res NE_FIELD      ; driver numbers sorted by best ET
+ne_ladder:  .res 16            ; driver numbers in ladder order
+flag_k:     .res 1
+flag_t:     .res 1
+st_timer:   .res 1
+
+; music
+mus_on:     .res 1
+mus_loop:   .res 1
+mus_lo:     .res 3
+mus_hi:     .res 3
+mus_slo:    .res 3
+mus_shi:    .res 3
+mus_tm:     .res 3
+mus_note:   .res 3
+mus_tr:     .res 3
+mus_vol:    .res 3
+mus_dv:     .res 2
+
 ; ---------------------------------------------------------------------
 .segment "SRAM"
 sv_magic:   .res 4
@@ -247,10 +292,12 @@ SV_SIZE = sv_sum - sv_magic
 .include "race.s"
 .include "screens.s"
 .include "sound.s"
+.include "natl.s"
 
 .segment "RODATA"
 .include "data.s"
 .include "gen/tables.inc"
+.include "music.s"
 race_nt: .incbin "src/gen/race_nt.bin"
 
 ; ---------------------------------------------------------------------
@@ -324,6 +371,7 @@ reset:
 
 main_loop:
     jsr wait_frame
+    jsr music_update
     jsr read_pads
     jsr rand                   ; keep the RNG moving
     lda game_state
@@ -342,12 +390,31 @@ main_loop:
     jsr name_frame
     jmp main_loop
 @n3:
+    cmp #ST_STAND
+    bne @n4
+    jsr stand_frame
+    jmp main_loop
+@n4:
+    cmp #ST_FLAG
+    bne @n5
+    jsr flag_frame
+    jmp main_loop
+@n5:
+    cmp #ST_LADDER
+    bne @n6
+    jsr ladder_frame
+    jmp main_loop
+@n6:
     jsr slip_frame
     jmp main_loop
 
 ; ---------------------------------------------------------------------
 ; set CHR banks for plain screens (font as background, sprites)
 set_banks_static:
+    lda #BK_FONT
+    sta plain_r0
+    lda #BK_ANIM
+    sta plain_r1
     ldx #0
 @l: stx $8000                  ; select R0..R5 (no CHR inversion)
     lda bank_val_tab,x
@@ -416,11 +483,21 @@ nmi:
     sta PPUSCROLL
     sta PPUSCROLL
     lda screen_mode
-    beq @noirq
+    bne @race
+    lda #0                     ; plain screen: its two BG banks
+    sta $8000
+    lda plain_r0
+    sta $8001
+    lda #1
+    sta $8000
+    lda plain_r1
+    sta $8001
+    jmp @noirq
+@race:
     ; race: HUD font bank for the top of the frame
     lda #0
     sta $8000
-    lda #BK_FONT
+    lda #BK_RFONT
     sta $8001
     sta $E000
     lda #15                    ; first event at line 16
@@ -457,7 +534,16 @@ irq:
     sta $C001
     sta $E001
 @last:
-
+    ; this band's tile set first (wall phase + track mode): the screen is in
+    ; horizontal blank, so it only affects the next line's tile fetches
+    lda #0
+    sta $8000
+    lda ev_r0,x
+    sta $8001
+    lda #1
+    sta $8000
+    lda ev_r1,x
+    sta $8001
     ; full scroll reload: the last two writes land in horizontal blank
     bit PPUSTATUS
     lda #0
@@ -472,16 +558,9 @@ irq:
     bne @dly
     sty PPUSCROLL
     sta PPUADDR
-    ; then this band's tile set (wall phase + start/finish/sand mode)
     ldx irq_idx
-    lda #0
-    sta $8000
-    lda ev_r0,x
-    sta $8001
-    lda #1
-    sta $8000
-    lda ev_r1,x
-    sta $8001
+    lda ev_mask,x              ; track: hide the left 8 px (first-tile seam)
+    sta PPUMASK
     inc irq_idx
     pla
     tay

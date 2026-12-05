@@ -1,0 +1,67 @@
+-- national event: title -> mode -> 4 qualifying runs -> standings -> flag -> ladder rounds
+local OUT = "C:/Users/gleve/source/repos/DragRacingNES/build/shots/"
+local A = { gs=0x%game_state%, rp=0x%race_phase%, temp=0x%car_temp%, flags=0x%car_flags%,
+            phase=0x%car_phase%, lath=0x%car_lath%, dq=0x%car_dq%, win=0x%winner%,
+            over=0x%ne_over%, sess=0x%ne_sess%, cnt=0x%ne_cnt%, opp=0x%ne_opp%, mus=0x%mus_on% }
+local function rd(a) return emu.read(a, emu.memType.nesMemory, false) end
+local log = io.open(OUT .. "race_log.txt", "w")
+local function shot(name) local g = io.open(OUT .. name .. ".png", "wb"); g:write(emu.takeScreenshot()); g:close(); log:write("shot " .. name .. "\n") end
+local f, input, last_gs, t0, step, n = 0, {}, -1, 0, 0, {}
+local function cnt(k) n[k] = (n[k] or 0) + 1; return n[k] end
+emu.addEventCallback(function() emu.setInput(input, 0, 0) end, emu.eventType.inputPolled)
+emu.addEventCallback(function()
+  f = f + 1
+  input = {}
+  local gs = rd(A.gs)
+  if gs ~= last_gs then
+    last_gs = gs; t0 = f; step = 0
+    log:write(string.format("f%d gs=%d sess=%d cnt=%d over=%d opp=%d\n", f, gs, rd(A.sess), rd(A.cnt), rd(A.over), rd(A.opp)))
+  end
+  local t = f - t0
+  if gs == 0 then
+    if n.raced then log:write("back at title\n"); log:close(); emu.stop(0); return end
+    if t == 30 then log:write("music on=" .. rd(A.mus) .. "\n") end
+    if t == 40 then input.down = true end
+    if t == 50 then input.a = true end
+    if t == 60 then shot("title") end
+    if t == 70 then input.start = true; n.title_done = true end
+  elseif gs == 2 then
+    n.raced = true
+    local rp = rd(A.rp)
+    if step == 0 then
+      if t > 20 then input.a = true; input.b = true end
+      if rd(A.temp) >= %burn% then step = 1 end
+    elseif step == 1 then
+      if (rd(A.flags) & 2) == 0 then input.up = true else step = 2 end
+    elseif step == 2 then
+      if rp >= 2 then step = 3; t0 = f end
+    elseif step == 3 then
+      if t >= %launch% then input.a = true end
+      if rd(A.phase) >= 1 then step = 4 end
+    elseif step == 4 then
+      input.a = true
+      local lat = rd(A.lath); if lat >= 128 then lat = lat - 256 end
+      if lat > 1 then input.left = true elseif lat < -1 then input.right = true end
+      if rd(A.phase) >= 2 then step = 5; t0 = f end
+    elseif step == 5 then
+      input.select = true
+      if t > 20 then input.b = true end
+    end
+  elseif gs == 3 then
+    if t == 20 then local k = cnt("slip"); shot("slip" .. k); log:write("  dq=" .. rd(A.dq) .. "," .. rd(A.dq+1) .. " winner=" .. rd(A.win) .. "\n") end
+    if t == 40 then input.start = true end
+  elseif gs == 4 then
+    if t == 5 and rd(A.sess) == 3 then for i = 0, 18 do emu.write(0x%ne_best_lo% + i, 0xB8, emu.memType.nesMemory); emu.write(0x%ne_best_hi% + i, 0x0B, emu.memType.nesMemory) end end
+    if t == 20 then shot("stand" .. cnt("stand")) end
+    if t == 40 then input.start = true end
+  elseif gs == 5 then
+    if t == 20 then shot("flag1") end
+    if t == 23 then shot("flag2") end
+    if t == 60 then log:write("anthem on=" .. rd(A.mus) .. "\n") end
+    if t == 200 then input.start = true end
+  elseif gs == 6 then
+    if t == 20 then shot("ladder" .. cnt("ladder")) end
+    if t == 40 then input.start = true end
+  end
+  if f > 40000 then shot("timeout"); log:write("timeout gs=" .. gs .. "\n"); log:close(); emu.stop(1) end
+end, emu.eventType.endFrame)
