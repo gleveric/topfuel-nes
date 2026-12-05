@@ -46,6 +46,8 @@ emu.addEventCallback(function()
     if rd(A.phase) >= 2 then step = 6; t0 = f; shot("finish") end
   elseif step == 6 then
     input.select = true
+    local lat = rd(A.lath); if lat >= 128 then lat = lat - 256 end
+    if lat > 1 then input.left = true elseif lat < -1 then input.right = true end
     if f - t0 > 20 then input.b = true end
     if f - t0 == 30 then shot("chute") end
     if gs == 3 then step = 7; t0 = f end

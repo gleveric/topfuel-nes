@@ -6,8 +6,13 @@
 static class Physics
 {
     public const int TicksPerFrame = 1664;     // 10 microsecond ticks per NTSC frame
-    public static int A0 = 12300, A1 = 8000;   // accel at 0 and at speed 9000 (tuned)
     public const int DragK = 0;                // folded into accel table
+
+    // accel curve: piecewise linear through knots at speeds KnotS (speed units:
+    // 1/1024 ft per frame, 25 = 1 mph). Tuned with `gfxgen tune` to real Top Fuel
+    // splits: 60' .810, 330' 2.08, 660' 2.90 @ 301 mph on a near-perfect run.
+    public static readonly int[] KnotS = { 0, 500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7500, 9000, 10500 };
+    public static int[] Knots = { 11646, 10930, 10204, 9737, 9682, 10744, 11943, 13142, 11506, 8996, 6281, 3566 };
 
     public static ushort[] AccelTable()
     {
@@ -15,7 +20,9 @@ static class Physics
         for (int i = 0; i < 32; i++)
         {
             double s = i * 512 + 256;
-            double a = A0 + (A1 - A0) * (s / 9000.0);
+            int j = 0;
+            while (j < KnotS.Length - 2 && s >= KnotS[j + 1]) j++;
+            double a = Knots[j] + (Knots[j + 1] - Knots[j]) * (s - KnotS[j]) / (KnotS[j + 1] - KnotS[j]);
             if (a < 600) a = 600;
             t[i] = (ushort)Math.Round(a);
         }
@@ -55,7 +62,7 @@ static class Physics
     {
         var acc = AccelTable(); var drag = DragTable(); var chute = ChuteTable();
         long spd = 0;               // 16.8
-        long dist = 512;            // 0.5 ft staged
+        long dist = 16;             // staged just past 0 ft, like the game (1 ft rollout)
         long beam = 1024;
         long[] marks = { 1024 + 60 * 1024, 1024 + 330 * 1024, 1024 + 660 * 1024, 1024 + 1000 * 1024 };
         double[] times = new double[4]; double[] mph = new double[4];
@@ -88,21 +95,56 @@ static class Physics
         return new Result(0, times[0], times[1], times[2], mph[2], times[3], mph[3], (dist - 1024) / 1024.0);
     }
 
+    const int TuneGrip = 250;   // a good run: near-optimal tires, in the groove
+
+    static double Loss(Result r) =>
+        Math.Abs(r.t60 - 0.810) * 400 + Math.Abs(r.t330 - 2.080) * 200 + Math.Abs(r.t660 - 2.900) * 200
+        + Math.Abs(r.mph660 - 301.0) * 2 + Math.Abs(r.mph1000 - 352.0) * 1.5 + Math.Abs(r.t1000 - 3.610) * 100
+        + Rough();
+
+    // keeps the curve smooth: no sudden surges in acceleration
+    static double Rough()
+    {
+        double r = 0;
+        for (int i = 1; i < Knots.Length - 1; i++) r += Math.Abs(Knots[i + 1] - 2 * Knots[i] + Knots[i - 1]);
+        return r * 0.0004;
+    }
+
     public static void Tune()
     {
-        // search A0/A1 for 3.600 s and 348 mph at full grip
-        double best = 1e9; int bA0 = 0, bA1 = 0;
-        for (int a0 = 10000; a0 <= 22000; a0 += 100)
-            for (int a1 = 1000; a1 <= 12000; a1 += 100)
+        // random hill climbing (one or two neighbouring knots at a time), the
+        // step shrinking as it goes, then a coordinate descent polish
+        var rng = new Random(1);
+        double best = Loss(Run(TuneGrip, false));
+        for (int it = 0; it < 300000; it++)
+        {
+            int scale = it < 100000 ? 2000 : it < 200000 ? 600 : 150;
+            int k = rng.Next(Knots.Length);
+            int d1 = rng.Next(-scale, scale + 1), d2 = rng.Next(-scale, scale + 1);
+            bool two = k + 1 < Knots.Length && rng.Next(2) == 0;
+            Knots[k] += d1; if (two) Knots[k + 1] += d2;
+            double l = Knots[k] > 600 && (!two || Knots[k + 1] > 600) ? Loss(Run(TuneGrip, false)) : 1e9;
+            if (l < best - 1e-9) best = l;
+            else { Knots[k] -= d1; if (two) Knots[k + 1] -= d2; }
+        }
+        foreach (int step in new[] { 2000, 1000, 500, 200, 100, 50, 20, 10 })
+        {
+            bool better = true;
+            while (better)
             {
-                A0 = a0; A1 = a1;
-                var r = Run(255, false);
-                double e = Math.Abs(r.t1000 - 3.600) * 100 + Math.Abs(r.mph1000 - 348.0) * 0.5;
-                if (e < best) { best = e; bA0 = a0; bA1 = a1; }
+                better = false;
+                for (int k = 0; k < Knots.Length; k++)
+                    foreach (int d in new[] { step, -step })
+                    {
+                        Knots[k] += d;
+                        double l = Knots[k] > 600 ? Loss(Run(TuneGrip, false)) : 1e9;
+                        if (l < best - 1e-9) { best = l; better = true; }
+                        else Knots[k] -= d;
+                    }
             }
-        A0 = bA0; A1 = bA1;
-        Console.WriteLine($"A0={A0} A1={A1}");
-        foreach (int g in new[] { 255, 240, 220, 200, 180, 160 })
+        }
+        Console.WriteLine("Knots = { " + string.Join(", ", Knots) + " }   loss " + best.ToString("F3"));
+        foreach (int g in new[] { 255, 250, 240, 220, 200 })
         {
             var r = Run(g);
             Console.WriteLine($"grip {g}: 60'={r.t60:F3} 330'={r.t330:F3} 660'={r.t660:F3}@{r.mph660:F2} 1000'={r.t1000:F3}@{r.mph1000:F2} stop@{r.stopFt:F0}ft");

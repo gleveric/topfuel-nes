@@ -45,6 +45,8 @@ emu.addEventCallback(function()
       if rd(A.phase) >= 2 then step = 5; t0 = f end
     elseif step == 5 then
       input.select = true
+      local lat = rd(A.lath); if lat >= 128 then lat = lat - 256 end
+      if lat > 1 then input.left = true elseif lat < -1 then input.right = true end
       if t > 20 then input.b = true end
     end
   elseif gs == 3 then

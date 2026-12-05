@@ -67,7 +67,8 @@ victory fanfare plays. Win the event and it plays again on the champion screen.
    Reaction time is shown on the HUD and the time slip.
 4. **The run**: hold A and keep the car in the dark rubber **groove** of your lane.
    The further you drift from the groove, the less grip you have. Crossing the center
-   line before the finish is a DQ. Touching the wall (or the other car) is a crash.
+   line before the finish is a DQ. Touching the wall (or the other car) is a crash and a
+   DQ, unless you are already past the finish line: then the run stands and keeps the win.
    The **checkered finish line** comes into view at 1000 ft.
 5. **Shutdown**: pull the chute (Select), which opens behind the car, and brake (B). If you skip the chute, you hit
    the **gravel sand trap** at 2400 ft. You can see it coming at the end of the track.
@@ -77,6 +78,12 @@ victory fanfare plays. Win the event and it plays again on the champion screen.
 
 Default records: 3.623 s (B. Force) and 346.96 mph (S. Langdon), NHRA Top Fuel national
 records. Clear them from the title menu.
+
+The acceleration curve follows a real Top Fuel run: a hard hit off the line, then the
+clutch locks up and the car pulls hardest around 200 mph before tapering off. A near-
+perfect run goes about .80 to 60 ft, 2.03 to 330 ft, 2.89 @ 301 mph at 660 ft and
+3.60 @ 351 mph at 1000 ft, so a clean run can take the MPH record; the ET record needs
+a very good one.
 
 In 1-player mode the bottom half of the screen shows the computer's view. Difficulty
 (Easy / Medium / Hard) sets the computer's reaction time, burnout accuracy and
@@ -102,7 +109,8 @@ if you only want to play. It regenerates `build/chr.bin`, `src/gen/*` and
 `build/preview.bmp`, then assembles `topfuel.nes`.
 
 `tools/test/run.ps1 [-Script race.lua]` (also `ne.lua`, `skip.lua`, `champ.lua` and
-`dnq.lua` for the National Event, `snd.lua` for the engine sound) plays the game headless in Mesen 2 using
+`dnq.lua` for the National Event, `snd.lua` for the engine sound, `crashfin.lua` for a
+crash after the finish) plays the game headless in Mesen 2 using
 Lua scripts and saves screenshots to `build/shots/`.
 
 ## Source layout

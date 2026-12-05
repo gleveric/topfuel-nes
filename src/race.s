@@ -1374,6 +1374,9 @@ do_crash:
     ora #F_CRASH
     and #<~F_THROTTLE
     sta car_flags,x
+    lda car_phase,x            ; past the finish: the run stands, no DQ
+    cmp #2
+    bcs @kept
     lda car_dq,x               ; the first foul stands (a red light stays a red light)
     bne @kept
     lda #3
