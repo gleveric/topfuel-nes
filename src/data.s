@@ -3,8 +3,8 @@
 ; =====================================================================
 
 race_pal:
-    ; backdrop = grass; HUD colour 3 = black; sky: grey, white, blue
-    .byte $1A,$00,$10,$30, $1A,$30,$2A,$0F, $1A,$30,$2A,$0F, $1A,$00,$30,$21
+    ; backdrop = grass; HUD colour 3 = black; sky (and grandstands): navy, white, blue
+    .byte $1A,$00,$10,$30, $1A,$30,$2A,$0F, $1A,$30,$2A,$0F, $1A,$01,$30,$21
     .byte $1A,$0F,$16,$30, $0F,$0F,$12,$30, $0F,$0F,$28,$30, $0F,$30,$27,$16
 menu_pal:
     .byte $0F,$30,$16,$28, $0F,$10,$28,$30, $0F,$2A,$28,$30, $0F,$00,$10,$30
@@ -238,3 +238,62 @@ str_r4:      .byte "FINAL",TXT_END
 str_vs:      .byte "VS",TXT_END
 str_elim:    .byte "ELIMINATED - GAME OVER",TXT_END
 str_torace:  .byte "PRESS START TO RACE",TXT_END
+str_season:  .byte "SEASON        ",TXT_END
+str_topts:   .byte "PRESS START FOR POINTS",TXT_END
+str_res:     .byte "PRESS START FOR RESULTS",TXT_END
+str_elim2:   .byte "ELIMINATED",TXT_END
+
+; ---- season
+str_s_prog:  .byte "SEASON IN PROGRESS",TXT_END
+str_s_next:  .byte "NEXT: EVENT   OF 5",TXT_END
+str_s_cont:  .byte "A = CONTINUE",TXT_END
+str_s_new:   .byte "B = NEW SEASON",TXT_END
+str_shop:    .byte "SPONSOR UPGRADES",TXT_END
+str_shop_n:  .byte "PARTS TO FIT:",TXT_END
+str_up_t:    .byte "TIRES",TXT_END
+str_up_t2:   .byte "QUICKER LAUNCH, 60 FT",TXT_END
+str_up_e:    .byte "ENGINE",TXT_END
+str_up_e2:   .byte "MORE MPH ON THE TOP END",TXT_END
+str_up_c:    .byte "CHASSIS",TXT_END
+str_up_c2:   .byte "QUICKER ALL THE WAY",TXT_END
+str_shop_h0: .byte "ALL 9 PARTS = RECORD PACE",TXT_END
+str_shop_h1: .byte "UP/DOWN PICK   A FIT IT",TXT_END
+str_shop_h2: .byte "START = GO RACING",TXT_END
+str_ev_n:    .byte "EVENT   OF 5",TXT_END
+str_opener:  .byte "SEASON OPENER",TXT_END
+str_leader:  .byte "POINTS LEADER",TXT_END
+str_yourpos: .byte "YOUR POSITION",TXT_END
+str_yourpts: .byte "YOUR POINTS",TXT_END
+str_bigpts:  .byte "BIG EVENT: 1.5X POINTS",TXT_END
+str_spts:    .byte "SEASON POINTS",TXT_END
+str_after_ev:.byte "AFTER EVENT    OF 5",TXT_END
+str_winner:  .byte "WINNER:",TXT_END
+str_earned:  .byte "YOU EARNED",TXT_END
+str_ptsw:    .byte "PTS",TXT_END
+str_plus:    .byte "+  PARTS",TXT_END
+str_schamp:  .byte "SEASON CHAMPION!",TXT_END
+str_schamp2: .byte "SEASON CHAMPION",TXT_END
+str_sover:   .byte "SEASON OVER",TXT_END
+str_finished:.byte "YOU FINISHED NO.",TXT_END
+
+ev_name_lo:  .byte <str_ev0, <str_ev1, <str_ev2, <str_ev3, <str_ev4
+ev_name_hi:  .byte >str_ev0, >str_ev1, >str_ev2, >str_ev3, >str_ev4
+ev_city_lo:  .byte <str_ec0, <str_ec1, <str_ec2, <str_ec3, <str_ec4
+ev_city_hi:  .byte >str_ec0, >str_ec1, >str_ec2, >str_ec3, >str_ec4
+str_ev0:     .byte "NHRA GATORNATIONALS",TXT_END
+str_ev1:     .byte "NHRA NEW ENGLAND NATIONALS",TXT_END
+str_ev2:     .byte "NHRA BRAINERD NATIONALS",TXT_END
+str_ev3:     .byte "NHRA U.S. NATIONALS",TXT_END
+str_ev4:     .byte "NHRA FINALS",TXT_END
+str_ec0:     .byte "GAINESVILLE, FL",TXT_END
+str_ec1:     .byte "EPPING, NH",TXT_END
+str_ec2:     .byte "BRAINERD, MN",TXT_END
+str_ec3:     .byte "INDIANAPOLIS, IN",TXT_END
+str_ec4:     .byte "POMONA, CA",TXT_END
+
+; NHRA points: regular events, then the U.S. Nationals and the Finals
+att_pts:     .byte 10, 15              ; one valid qualifying attempt
+rnd_pts:     .byte 20, 30              ; per elimination round reached (winner = 5 x)
+qpos_pts:    .byte 8,7,6,5,4,4,3,3,2,2,2,2,1,1,1,1
+             .byte 10,9,8,7,6,6,5,5,4,4,4,4,3,3,3,3
+ses_pts:     .byte 3,2,1,0, 4,3,2,1    ; quickest in each qualifying session

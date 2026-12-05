@@ -22,7 +22,7 @@ static class Gfx
         }
     }
 
-    static byte[] chr = new byte[131072];
+    static byte[] chr = new byte[262144];
     static void PutTile(int bank1k, int index, Tile t)
     {
         Array.Copy(t.Encode(), 0, chr, bank1k * 1024 + index * 16, 16);
@@ -191,6 +191,44 @@ static class Gfx
         return ch switch { 'd' => 1, 'g' => 2, 'h' => 3, _ => 0 };
     }
 
+    // season championship trophy, 32x48: star on top, big cup with handles,
+    // stem, three-tier base with a name plate. 1 dark, 2 gold, 3 highlight
+    static int BigTrophyPx(int x, int y)
+    {
+        double cx = 15.5, dx = x - cx;
+        int Fill(double half, bool plate = false)
+        {
+            if (Math.Abs(dx) > half) return 0;
+            if (Math.Abs(dx) > half - 1) return 1;          // outline
+            if (dx < -half + 3) return 3;                    // shine on the left
+            return plate ? 3 : 2;
+        }
+        if (y <= 4)
+        {   // star
+            double r = Math.Abs(dx) + Math.Abs(y - 2.5) * 0.7;
+            if (y == 2 && Math.Abs(dx) <= 3) return Math.Abs(dx) > 2.5 ? 1 : 3;
+            return r <= 1.6 ? 3 : r <= 2.3 ? 2 : 0;
+        }
+        if (y >= 6 && y <= 22)
+        {   // cup: wide rim narrowing to the stem, handles on the sides
+            double half = 12.5 - (y - 6) * (y - 6) * 0.03 - (y - 6) * 0.22;
+            int c = Fill(half);
+            if (y == 6 && c != 0) return 1;
+            if (c != 0) return c;
+            if (y >= 8 && y <= 17)
+            {
+                double hx = Math.Abs(dx) - half;
+                if (hx > 0 && hx <= 3.5 && (y == 8 || y == 17 || hx > 2.5)) return 1;
+            }
+            return 0;
+        }
+        if (y >= 23 && y <= 29) return Fill(y == 26 ? 4 : 2.2);   // stem with a knob
+        if (y >= 30 && y <= 33) return Fill(7);
+        if (y >= 34 && y <= 39) return Fill(10, y == 36 || y == 37);
+        if (y >= 40 && y <= 46) return y == 46 ? (Math.Abs(dx) <= 13 ? 1 : 0) : Fill(13);
+        return 0;
+    }
+
     // waving US flag inside a 128x80 area (palette: 1 red, 2 white, 3 blue)
     static int FlagPx(int sx, int sy, int k)
     {
@@ -283,7 +321,61 @@ static class Gfx
             int st = (int)Math.Floor(s) & 1;
             return st == 0 ? 3 : 1;
         }
-        return 0;
+        if (mode == 3 || mode == 4) return 0;               // past the finish: no stands
+        int sp = StandPixel(Math.Abs(dx), rs, phase);
+        if (sp == 0 || SkyBlock[x >> 4, r >> 4]) return sp;  // sky palette: 1 navy, 2 white, 3 light blue
+        return sp == 1 ? 1 : sp == 2 ? 3 : 2;               // shares a block with the track: greys
+    }
+
+    // 16x16 attribute blocks of the track picture that hold only grandstand and
+    // grass: those use the sky palette, so the stands can be navy and blue
+    static readonly bool[,] SkyBlock = BuildSkyBlocks();
+    static bool[,] BuildSkyBlocks()
+    {
+        var b = new bool[32, 4];
+        for (int bx = 0; bx < 32; bx++)
+            for (int by = 0; by < 4; by++)
+            {
+                bool stand = false, other = false;
+                for (int y = by * 16; y < by * 16 + 16; y++)
+                    for (int x = bx * 16; x < bx * 16 + 16; x++)
+                    {
+                        double rs = y + 0.5, dx = x + 0.5 - 256;
+                        if (Math.Abs(dx * CamH / rs) <= WallX) { other = true; continue; }
+                        if (CamH - rs * WallX / Math.Abs(dx) <= WallH) { other = true; continue; }
+                        if (StandPixel(Math.Abs(dx), rs, 0) != 0) stand = true;
+                    }
+                b[bx, by] = stand && !other;
+            }
+        return b;
+    }
+
+    // grandstands 20 ft back from each wall: a low front wall, then 8 rows of
+    // fans rising away from the track (6.7 world units = 1 ft)
+    const double StandX = WallX + 134, StandFront = 9, StandDepth = 150, StandTop = 52;
+    static int StandPixel(double adx, double rs, int phase)
+    {
+        if (adx > 128 + rs * 40 / 64 + 8) return 0;        // never on screen: keep tiles simple
+        double Ys = CamH - rs * StandX / adx;               // ray height at the front wall
+        if (Ys < 0) return 0;                               // hits the grass first
+        // colours: 1 navy, 2 white, 3 light blue (sky palette)
+        if (Ys <= StandFront) return Ys > StandFront - 1.5 ? 2 : 1;   // navy front wall, white cap
+        double k = (StandTop - StandFront) / StandDepth;    // seating slope
+        double z = (CamH - StandFront + StandX * k) * 64 / (rs + adx * k);
+        double X = adx * z / 64;
+        double u = (X - StandX) / StandDepth;
+        if (u < 0 || u > 1) return 0;
+        double rowf = u * 8;
+        int row = (int)rowf;
+        if (rowf - row < 0.25) return 3;                    // light blue step between rows
+        if (z > 900) return 1;                              // far: dark crowd, row lines only
+        // fans every 2 ft along the track (navy seats, white and blue shirts); the
+        // pattern repeats every 32 ft so it scrolls with the 8 wall phases
+        double ff = (z + phase * PhaseLen) / 13.375;
+        int fan = (int)Math.Floor(ff) & 15;
+        if (ff - Math.Floor(ff) > 0.6) return 1;            // gap between fans
+        int h = (fan * 5 + row * 3) % 7;
+        return h < 3 ? 2 : h < 5 ? 3 : 1;
     }
 
     // speckled gravel pattern for the sand trap (colours 1..3)
@@ -429,12 +521,12 @@ static class Gfx
         }
 
         // ---------------- track: static (banks 2,3) + animated (banks 4..19)
-        const int Phases = 8, Modes = 4;
+        const int Phases = 8, Modes = 5;
         int cols = 64, rows = 8;
         var tuples = new List<Tile[]>(); var keyIdx = new Dictionary<string, int>();
         var statics = new List<Tile[]>(); var skey = new Dictionary<string, int>();
         var blank = new Tile();
-        statics.Add(new[] { blank, blank, blank, blank }); skey[string.Join("|", Enumerable.Repeat(blank.Key(), 4))] = 0;
+        statics.Add(Enumerable.Repeat(blank, Modes).ToArray()); skey[string.Join("|", Enumerable.Repeat(blank.Key(), Modes))] = 0;
         int[] posKind = new int[cols * rows]; int[] posIdx = new int[cols * rows];
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < cols; col++)
@@ -471,12 +563,12 @@ static class Gfx
             tuples = al;
         }
         Console.WriteLine($"after reduce: static {statics.Count}, anim {tuples.Count}");
-        // CHR layout (1 KB bank numbers): static track mode m -> 2+2m ; anim phase p mode m -> 10+2(4p+m)
+        // CHR layout (1 KB bank numbers): static track mode m -> 2+2m ; anim phase p mode m -> 128+2(8p+m)
         for (int m = 0; m < Modes; m++)
             for (int i = 0; i < statics.Count; i++) PutTile(2 + 2 * m + i / 64, i % 64, statics[i][m]);
         for (int p = 0; p < Phases; p++)
             for (int m = 0; m < Modes; m++)
-                for (int i = 0; i < tuples.Count; i++) PutTile(10 + 2 * (p * Modes + m) + i / 64, i % 64, tuples[i][p * Modes + m]);
+                for (int i = 0; i < tuples.Count; i++) PutTile(128 + 2 * (p * 8 + m) + i / 64, i % 64, tuples[i][p * Modes + m]);
 
         // ---------------- race nametables (2 x 1024 bytes: NT0 = picture x 0..255, NT1 = 256..511)
         var nt = new byte[2048];
@@ -514,7 +606,7 @@ static class Gfx
             {
                 for (int row = hudRow; row < hudRow + 2; row++) SetAttr(col, row, 1 + half);
                 for (int row = skyRow; row < skyRow + 4; row++) SetAttr(col, row, 3);
-                for (int row = trackRow; row < trackRow + 8; row++) SetAttr(col, row, 0);
+                for (int row = trackRow; row < trackRow + 8; row++) SetAttr(col, row, SkyBlock[col / 2, (row - trackRow) / 2] ? 3 : 0);
                 if (half == 0) for (int row = 14; row < 16; row++) SetAttr(col, row, 1);   // black gap
             }
         }
@@ -536,6 +628,21 @@ static class Gfx
         // flames 18..20, smoke 21..23
         for (int f = 0; f < 3; f++) { int ff = f; PutSprite16(18 + f, (x, y) => FxColor(FlameArt[ff][y][x])); }
         for (int f = 0; f < 3; f++) { int ff = f; PutSprite16(21 + f, (x, y) => SmokeArt[ff][y][x] == 'w' ? 1 : 0); }
+        // season trophy 32x48 -> 4 cols x 3 rows, pairs 64..75
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++)
+            { int cc = c, rr = r; PutSprite16(64 + r * 4 + c, (x, y) => BigTrophyPx(cc * 8 + x, rr * 16 + y)); }
+        // orange timing blocks (bottom aligned), 55 tiny / 56 small / 57 big:
+        // colours (sprite palette 7) 1 white top, 2 orange, 3 red shade
+        int Block(int x, int y, int w, int h)
+        {
+            int x0 = 4 - w / 2, y0 = 16 - h;
+            if (x < x0 || x >= x0 + w || y < y0) return 0;
+            if (y == y0 && h > 2) return 1;
+            return x == x0 + w - 1 && w > 2 ? 3 : 2;
+        }
+        PutSprite16(55, (x, y) => Block(x, y, 2, 2));
+        PutSprite16(56, (x, y) => Block(x, y, 4, 3));
+        PutSprite16(57, (x, y) => Block(x, y, 6, 5));
         // christmas tree, 24x48 in three 8-wide columns: left lane bulbs, pole,
         // right lane (= left mirrored). Colours: 1 black, 2 lit bulb, 3 white outline
         int[,] NewImg() => new int[8, 16];

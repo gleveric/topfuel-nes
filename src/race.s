@@ -34,6 +34,7 @@ race_init:
     jsr set_banks_static
     jsr clear_oam
     jsr music_stop
+    jsr set_perf
     jsr sound_off
     jsr setup_names
     ; nametables
@@ -216,9 +217,8 @@ build_events:
 ; (starting line, checkered finish line, sand trap) for both views
 update_track_banks:
     ldx #0                     ; X = view for the whole routine
-@v: lda car_d1,x               ; wall phase (0..7) * 8 + anim base
-    lsr a
-    and #$38
+@v: lda car_d1,x               ; wall phase (0..7) * 16 + anim base
+    and #$70
     clc
     adc #BK_ANIM
     sta t4
@@ -231,33 +231,13 @@ update_track_banks:
     .repeat 16, I
     sta ev_r1+1+I,y
     .endrepeat
-    ; sand trap: every band further away than the trap
+    ; past the finish line: no grandstands; past the sand trap: gravel
+    ldy #1
+    lda #2*TM_EMPTY
+    jsr far_bands
     ldy #2
-    jsr mark_r
-    cmp #$FF
-    beq @lines
-    cmp #$FE
-    beq @all
-    lsr a
-    lsr a
-    cmp #16
-    bcc @cnt
-@all:
-    lda #16
-@cnt:
-    tay
-    beq @lines
-    sty t5
-    ldy ev_off,x
-@s: lda #BK_TRK+2*TM_SAND
-    sta ev_r0+1,y
-    lda t4
-    clc
-    adc #2*TM_SAND
-    sta ev_r1+1,y
-    iny
-    dec t5
-    bne @s
+    lda #2*TM_SAND
+    jsr far_bands
 @lines:
     ldy #0
     jsr mark_r
@@ -273,6 +253,38 @@ update_track_banks:
     rts
 
 ev_off: .byte 0, 18             ; first track band event of each view, minus 1
+
+; every band further away than mark Y gets tile set A (= 2*mode); X = view
+far_bands:
+    sta t6
+    jsr mark_r
+    cmp #$FF
+    beq @r
+    cmp #$FE
+    beq @all
+    lsr a
+    lsr a
+    cmp #16
+    bcc @cnt
+@all:
+    lda #16
+@cnt:
+    tay
+    beq @r
+    sty t5
+    ldy ev_off,x
+@s: lda #BK_TRK
+    clc
+    adc t6
+    sta ev_r0+1,y
+    lda t4
+    clc
+    adc t6
+    sta ev_r1+1,y
+    iny
+    dec t5
+    bne @s
+@r: rts
 
 ; A = screen row (r) of track mark Y for car X's camera
 ;   $FE = already passed (or right under the camera), $FF = beyond the horizon
@@ -352,9 +364,11 @@ set_line:
     sta ev_r1+1,y
 @r: rts
 
-mk_lo:  .byte <$010000, <$10A400, <D_TRAP
-mk_mid: .byte >$010000, >$10A400, >D_TRAP
-mk_hi:  .byte ^$010000, ^$10A400, ^D_TRAP
+; marks: 0 start, 1 finish (1000 ft), 2 sand trap, 3..5 the 60 / 330 / 660 ft timers
+mk_lo:  .byte <$010000, <$10A400, <D_TRAP, <$01F400, <$062C00, <$0B5400
+mk_mid: .byte >$010000, >$10A400, >D_TRAP, >$01F400, >$062C00, >$0B5400
+mk_hi:  .byte ^$010000, ^$10A400, ^D_TRAP, ^$01F400, ^$062C00, ^$0B5400
+blk_marks: .byte 0, 3, 4, 5, 1
 ; ---------------------------------------------------------------------
 race_frame:
     lda pad_new
@@ -954,8 +968,26 @@ car_running:
     sta mw
     lda accel_tab_hi,y
     sta mw+1
+    ; season: missing upgrades (or a lower-ranked CPU driver) cost acceleration,
+    ; tires below ~200 mph, engine above it, chassis everywhere
+    cpy #10
+    lda car_pen_lo,x
+    bcc @pp
+    lda car_pen_hi,x
+@pp:
+    beq @nopen
+    eor #$FF                   ; grip * (255 - penalty) / 256
+    sta m_a
     lda car_grip,x
     sta m_b
+    jsr mul8
+    lda m_res+1
+    sta m_b
+    jmp @acc
+@nopen:
+    lda car_grip,x
+    sta m_b
+@acc:
     jsr mul16x8
     lda car_sf,x
     clc
@@ -2022,6 +2054,7 @@ build_oam:
     jsr @own
     jsr draw_opp
 @nv:
+    jsr draw_blocks            ; after the cars: lower sprite priority
     inc view
     lda view
     cmp #2
@@ -2043,6 +2076,63 @@ build_oam:
     ldx view
     lda #0
     jmp draw_car
+
+; orange timing blocks on the center line at the start, 60, 330, 660 and 1000 ft
+draw_blocks:
+    lda #0
+    sta spr_x+1
+    sta spr_y+1
+    lda #3                     ; sprite palette 7: white / orange / red
+    sta spr_attr
+    ldy #4
+@l: sty t7
+    ldx view
+    lda blk_marks,y
+    tay
+    jsr mark_r                 ; A = screen row below the horizon
+    cmp #64
+    bcs @nx                    ; passed, or beyond the horizon
+    cmp #2
+    bcc @nx
+    sta t4
+    ldy #(55*2+1)              ; tile by distance: tiny / small / big
+    cmp #16
+    bcc @t
+    ldy #(56*2+1)
+    cmp #40
+    bcc @t
+    ldy #(57*2+1)
+@t: sty spr_tile
+    lda t4                     ; center line sits 40 units from the lane
+    lsr a                      ; center: x offset = r * 40/64 = r/2 + r/8
+    sta t0
+    lsr a
+    lsr a
+    clc
+    adc t0
+    sta t0
+    lda view
+    bne @rt
+    lda #(128-4)
+    clc
+    adc t0
+    jmp @x
+@rt:lda #(128-4)
+    sec
+    sbc t0
+@x: sta spr_x
+    lda hz
+    clc
+    adc t4
+    sec
+    sbc #15
+    sta spr_y
+    jsr put_spr
+@nx:
+    ldy t7
+    dey
+    bpl @l
+    rts
 
 ; place one 8x16 sprite (spr_x/spr_y 16 bit, top-left), with clipping
 put_spr:

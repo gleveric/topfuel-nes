@@ -220,6 +220,10 @@ title_init:
 start_game:
     lda game_mode
     beq @single
+    cmp #2
+    bne @ne
+    jmp season_start
+@ne:
     jmp ne_start
 @single:
     jmp race_init
@@ -302,14 +306,18 @@ title_frame:
     bne @i1
     lda t0
     and #BTN_A
-    beq @draw
+    jeq @draw
     jmp start_game
 @i1:
     cmp #1
     bne @i1b
-    lda game_mode
-    eor #1
-    sta game_mode
+    ldx game_mode              ; single race -> national event -> season
+    inx
+    cpx #3
+    bcc @md
+    ldx #0
+@md:
+    stx game_mode
     jmp @dirty
 @i1b:
     cmp #2
@@ -406,6 +414,13 @@ title_frame:
     lda #<str_natl
     sta ptr
     lda #>str_natl
+    sta ptr+1
+    lda game_mode
+    cmp #2
+    bne @sm
+    lda #<str_season
+    sta ptr
+    lda #>str_season
     sta ptr+1
 @sm:
     jsr vq_str

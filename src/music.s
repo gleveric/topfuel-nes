@@ -5,8 +5,9 @@
 SONG_TITLE  = 0
 SONG_ANTHEM = 1
 SONG_WIN    = 2
+SONG_CHAMP  = 3
 
-song_tab: .word song_title, song_anthem, song_win
+song_tab: .word song_title, song_anthem, song_win, song_champ
 
 ; ---- title theme (original), A minor, 180 bpm: eighth = 10 frames
 E8 = 10
@@ -183,4 +184,73 @@ vw_bass:
     .byte N_F2,VH, N_D3,VH
     .byte N_G2,VH, N_G2,VH
     .byte N_C3,VW
+    .byte $FF
+; ---- season champion's theme (original), D major, quarter = 18 frames, loops
+C8  = 9
+CQ  = 18
+CDQ = 27
+CH  = 36
+CW  = 72
+
+song_champ:
+    .word sc_mel, sc_har, sc_bass
+    .byte 0, 0, 0
+    .byte $80|12, $40|7
+    .byte 1
+
+sc_mel:
+    .byte N_D5,CQ, N_A4,C8, N_D5,C8, N_FS5,CQ, N_A5,CQ
+    .byte N_G5,CDQ, N_FS5,C8, N_E5,CH
+    .byte N_E5,CQ, N_B4,C8, N_E5,C8, N_G5,CQ, N_B5,CQ
+    .byte N_A5,CH, N_FS5,CQ, N_D5,CQ
+    .byte N_B5,CQ, N_A5,C8, N_G5,C8, N_FS5,CQ, N_E5,CQ
+    .byte N_D5,CQ, N_E5,C8, N_FS5,C8, N_G5,CH
+    .byte N_A5,CQ, N_FS5,CQ, N_D6,CQ, N_CS6,CQ
+    .byte N_D6,CW
+    .byte N_FS5,C8, N_G5,C8, N_A5,CQ, N_A5,CQ, N_B5,CQ
+    .byte N_A5,CDQ, N_G5,C8, N_FS5,CH
+    .byte N_G5,C8, N_A5,C8, N_B5,CQ, N_B5,CQ, N_CS6,CQ
+    .byte N_D6,CH, N_A5,CH
+    .byte N_B5,CQ, N_G5,CQ, N_E5,CQ, N_CS6,CQ
+    .byte N_D6,CQ, N_B5,CQ, N_G5,CQ, N_E6,CQ
+    .byte N_D6,CQ, N_A5,CQ, N_FS5,CQ, N_E5,CQ
+    .byte N_D5,CW
+    .byte $FF
+
+sc_har:
+    .byte N_FS4,CH, N_A4,CH
+    .byte N_B4,CH, N_CS5,CH
+    .byte N_G4,CH, N_B4,CH
+    .byte N_FS4,CH, N_A4,CH
+    .byte N_D5,CH, N_CS5,CH
+    .byte N_A4,CH, N_B4,CH
+    .byte N_CS5,CH, N_E5,CH
+    .byte N_FS5,CW
+    .byte N_D5,CH, N_FS5,CH
+    .byte N_E5,CH, N_D5,CH
+    .byte N_E5,CH, N_G5,CH
+    .byte N_FS5,CH, N_FS5,CH
+    .byte N_G5,CH, N_E5,CH
+    .byte N_G5,CH, N_G5,CH
+    .byte N_FS5,CH, N_CS5,CH
+    .byte N_A4,CW
+    .byte $FF
+
+sc_bass:
+    .byte N_D3,CQ, N_A2,CQ, N_D3,CQ, N_A2,CQ
+    .byte N_G2,CH, N_A2,CH
+    .byte N_E3,CQ, N_B2,CQ, N_E3,CQ, N_B2,CQ
+    .byte N_D3,CQ, N_A2,CQ, N_D3,CQ, N_FS2,CQ
+    .byte N_G2,CH, N_A2,CH
+    .byte N_D3,CH, N_G2,CH
+    .byte N_A2,CQ, N_E3,CQ, N_A2,CQ, N_CS3,CQ
+    .byte N_D3,CW
+    .byte N_D3,CQ, N_A2,CQ, N_D3,CQ, N_A2,CQ
+    .byte N_A2,CH, N_D3,CH
+    .byte N_E3,CQ, N_B2,CQ, N_G2,CQ, N_A2,CQ
+    .byte N_D3,CH, N_D3,CH
+    .byte N_G2,CH, N_A2,CH
+    .byte N_G2,CH, N_E2,CH
+    .byte N_A2,CH, N_A2,CH
+    .byte N_D3,CW
     .byte $FF

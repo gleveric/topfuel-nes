@@ -2,9 +2,10 @@
 
 An original NES drag racing game: Top Fuel dragsters over 1000 feet, 1 or 2 players,
 split screen, third-person camera, pro tree, burnouts, time slips, a battery-backed
-record book, and a full National Event with qualifying and eliminations.
+record book, a full National Event with qualifying and eliminations, and a 5-event
+Season with NHRA points and car upgrades.
 
-**ROM:** `topfuel.nes` (mapper 4 / MMC3, 32 KB PRG, 128 KB CHR, battery save).
+**ROM:** `topfuel.nes` (mapper 4 / MMC3, 32 KB PRG, 256 KB CHR, battery save).
 Runs in Mesen, FCEUX, Nestopia, or anything else that supports MMC3.
 
 ## Controls
@@ -40,6 +41,34 @@ Pick **MODE** on the title screen.
     win all 4 rounds to be **Event Champion**.
   - Records set during the event are signed with your driver's name automatically.
 
+- **Season** (1 player): you drive K. Satenstein through five national events:
+  1. NHRA Gatornationals, Gainesville, FL
+  2. NHRA New England Nationals, Epping, NH
+  3. NHRA Brainerd Nationals, Brainerd, MN
+  4. NHRA U.S. Nationals, Indianapolis, IN
+  5. NHRA Finals, Pomona, CA
+
+  Each event runs like a National Event, except that missing the field or losing a
+  round is not game over: the rest of the event is simulated and the points are
+  handed out. Points follow the NHRA professional points structure:
+
+  | | Regular events | U.S. Nationals and Finals |
+  |---|---|---|
+  | One valid qualifying attempt | 10 | 15 |
+  | Quickest in each qualifying session | 3 / 2 / 1 | 4 / 3 / 2 / 1 |
+  | Qualifying position 1 / 2 / 3 / 4 / 5-6 / 7-8 / 9-12 / 13-16 | 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1 | 10 / 9 / 8 / 7 / 6 / 5 / 4 / 3 |
+  | Eliminations: first-round loser ... winner | 20 / 40 / 60 / 80 / 100 | 30 / 60 / 90 / 120 / 150 |
+
+  The points standings appear after every event. Whoever leads after the Finals is
+  **Season Champion**: win it yourself for the big trophy and the champion's theme.
+  - **Car upgrades**: tires (launch and 60 ft), engine (top-end speed) and chassis
+    (quicker everywhere), 3 levels each. Fit 3 parts before the first event, in any
+    order you like. After each event your sponsor gives you 1 more part plus 1 per round
+    win. With all 9 parts the car runs as it does in the other modes, fast enough for
+    world records. In a season the computer drivers' cars match their ranking too.
+  - The season is saved to battery RAM after every event and every part you fit.
+    Choose SEASON again to continue it, or press B there to start a new one.
+
 Win a race and a trophy appears next to your column on the time slip while a short
 victory fanfare plays. Win the event and it plays again on the champion screen.
 
@@ -54,7 +83,7 @@ victory fanfare plays. Win the event and it plays again on the champion screen.
    You get more wheelspin, smoke, twitchier steering, and a slower ET and MPH.
 2. **Stage**: hold Up to roll forward. The pre-stage bulbs light first, then the stage
    bulbs. Let go when the HUD says STAGED. If you roll too deep, back up with Down.
-   The white **starting line** is painted across the track at the beams.
+   The white **starting line** is painted across the track at the beams. Small orange\n   **timing blocks** sit between the lanes at the start, 60, 330, 660 and 1000 ft, and\n   grandstands full of fans line both sides, 20 ft back, from the start to the finish.
    **Auto-start rule**: once both cars are pre-staged and one is fully staged, the
    other driver has **7 seconds** to stage. The HUD flashes STAGE NOW!; after that
    the car is disqualified (TIMED OUT, red bulb) and the other car runs alone.
@@ -109,8 +138,8 @@ if you only want to play. It regenerates `build/chr.bin`, `src/gen/*` and
 `build/preview.bmp`, then assembles `topfuel.nes`.
 
 `tools/test/run.ps1 [-Script race.lua]` (also `ne.lua`, `skip.lua`, `champ.lua` and
-`dnq.lua` for the National Event, `snd.lua` for the engine sound, `crashfin.lua` for a
-crash after the finish) plays the game headless in Mesen 2 using
+`dnq.lua` for the National Event, `season.lua`, `schamp.lua` and `scont.lua` for the
+Season, `snd.lua` for the engine sound, `crashfin.lua` for a crash after the finish) plays the game headless in Mesen 2 using
 Lua scripts and saves screenshots to `build/shots/`.
 
 ## Source layout
@@ -119,8 +148,9 @@ Lua scripts and saves screenshots to `build/shots/`.
 - `src/race.s`: physics, staging, tree, timing, AI, HUD, sprites
 - `src/screens.s`: title menu, name entry, time slip, save file
 - `src/natl.s`: National Event (qualifying, standings, flag screen, ladder)
+- `src/season.s`: Season (events, NHRA points, sponsor upgrades, standings, save)
 - `src/sound.s`: engine noise, tree beeps, music engine; `src/music.s`: the original
-  title theme, the national anthem and the victory fanfare
+  title theme, the national anthem, the victory fanfare and the champion's theme
 - `src/math.s`, `src/ppu.s`, `src/data.s`
 - `tools/gfxgen`: C# generator that ray-traces the perspective track into tiles,
   draws the cars, flames, smoke, trophy, waving flag and font, and builds the physics

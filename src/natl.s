@@ -63,6 +63,7 @@ ne_start:
     sta ne_stage
     sta ne_over
     sta ne_round
+    jsr sea_event_begin
     jsr ne_sort
     jmp stand_init             ; order screen first: START races, SELECT skips
 
@@ -79,7 +80,9 @@ ne_pick_opp:
 ne_after_race:
     lda ne_stage
     bne @elim
+    jsr ses_begin
     jsr ne_record_qual
+    jsr ses_bonus
     inc ne_sess
     jsr ne_sort
     jmp stand_init
@@ -125,6 +128,10 @@ car_et_ms:
 
 ; keep dw as driver X's best qualifying time if it is quicker
 ne_keep:
+    lda dw                     ; this session's time (season session bonus)
+    sta ss_lo,x
+    lda dw+1
+    sta ss_hi,x
     lda dw
     cmp ne_best_lo,x
     lda dw+1
@@ -347,6 +354,14 @@ ne_advance:
     cmp ne_cnt
     bne @p
     lsr ne_cnt
+    ldx ne_cnt                 ; a round win for each driver who went through
+@w: ldy ne_ladder-1,x
+    lda rw,y
+    clc
+    adc #1
+    sta rw,y
+    dex
+    bne @w
     inc ne_round
     rts
 
@@ -602,7 +617,13 @@ stand_init:
     jmp @pal
 @dnq:
     PRINT 8, 26, str_dnq
+    lda game_mode
+    cmp #2
+    beq @sdnq
     PRINT 7, 27, str_gover
+    jmp @pal
+@sdnq:
+    PRINT 4, 27, str_res
 @pal:
     lda #<menu_pal
     sta ptr
@@ -625,7 +646,9 @@ stand_frame:
     bcs @nosk
     lda #$FF                   ; skip this session: no run for the player,
     sta ne_opp                 ; the other 19 drivers make theirs
+    jsr ses_begin
     jsr ne_sim_field
+    jsr ses_bonus
     inc ne_sess
     jsr ne_sort
     jmp stand_init
@@ -645,6 +668,14 @@ stand_frame:
     jsr ladder_build
     jmp flag_init
 @over:
+    lda game_mode
+    cmp #2
+    bne @go                    ; season: no game over, the event goes on
+    lda #3
+    sta ne_over
+    jsr ladder_build
+    jmp sea_event_done
+@go:
     lda #0
     sta game_mode
     jmp title_init
@@ -876,7 +907,14 @@ ladder_init:
     sta t3
     lda #NE_ME
     jsr print_full
+    lda game_mode
+    cmp #2
+    beq @spt
     PRINT 7, 22, str_gover2
+    jmp @tro
+@spt:
+    PRINT 5, 22, str_topts
+@tro:
     lda #116
     ldy #136
     jsr draw_trophy
@@ -954,8 +992,15 @@ ladder_init:
     bne @pr
     lda ne_over
     beq @go
+    lda game_mode
+    cmp #2
+    beq @sel
     PRINT 4, 23, str_elim
     PRINT 7, 25, str_gover2
+    jmp @pal
+@sel:
+    PRINT 11, 23, str_elim2
+    PRINT 4, 25, str_res
     jmp @pal
 @go:
     PRINT 6, 23, str_torace
@@ -989,6 +1034,16 @@ ladder_frame:
     jsr ne_partner
     jmp race_init
 @end:
+    lda game_mode
+    cmp #2
+    bne @menu
+    lda ne_over                ; season: finish the event, then the points
+    cmp #2
+    beq @won
+    jmp sea_lost
+@won:
+    jmp sea_event_done
+@menu:
     lda #0
     sta game_mode
     jmp title_init

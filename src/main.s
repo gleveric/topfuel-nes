@@ -1,6 +1,6 @@
 ; =====================================================================
 ;  TOP FUEL 1000 - an original NES drag racing game
-;  Mapper: MMC3 (iNES 4), 32 KB PRG, 32 KB CHR, battery-backed PRG RAM
+;  Mapper: MMC3 (iNES 4), 32 KB PRG, 256 KB CHR, battery-backed PRG RAM
 ; =====================================================================
 
 ; ---- text: strings are stored as tile numbers (ASCII - $20)
@@ -40,6 +40,11 @@ ST_SLIP   = 3
 ST_STAND  = 4                  ; national event: qualifying order
 ST_FLAG   = 5                  ; national event: flag + anthem
 ST_LADDER = 6                  ; national event: elimination ladder
+ST_SHOP   = 7                  ; season: sponsor upgrades
+ST_EVENT  = 8                  ; season: event intro
+ST_SEASON = 9                  ; season: points standings
+ST_SFINAL = 10                 ; season: champion / season over
+ST_SCONT  = 11                 ; season: continue or start a new one
 
 NE_FIELD  = 20                 ; drivers at a national event
 NE_ME     = 19                 ; the player's driver number
@@ -59,18 +64,19 @@ T_BLOCK   = 64                 ; tire temperature block (colour 2)
 BK_FONT   = 0                  ; font / menus
 BK_RFONT  = 78                 ; race HUD (black background) / daytime sky
 BK_TRK    = 2                  ; static track tiles, + 2*mode
-BK_ANIM   = 10                 ; wall tiles, + 2*(4*phase + mode)
+BK_ANIM   = 128                ; wall / crowd tiles, + 2*(8*phase + mode)
 BK_SPR    = 74
 TM_NORMAL = 0                  ; track tile modes
 TM_START  = 1                  ; white starting line
 TM_FINISH = 2                  ; checkered finish line
 TM_SAND   = 3                  ; sand trap gravel
+TM_EMPTY  = 4                  ; plain track with no grandstands (past the finish)
 
 ; ---------------------------------------------------------------------
 .segment "HEADER"
     .byte $4E, $45, $53, $1A        ; "NES" (raw, not charmapped)
     .byte 2                    ; 2 x 16 KB PRG
-    .byte 16                   ; 16 x 8 KB CHR
+    .byte 32                   ; 32 x 8 KB CHR (256 KB)
     .byte $43                  ; mapper 4 low nibble, battery, vertical
     .byte $00
     .res 8, 0
@@ -235,6 +241,23 @@ winner:     .res 1
 paused:     .res 1
 hud_skip:   .res 1
 snd_timer:  .res 1
+; ---- season (sea_ev .. up_avail is saved to battery RAM as one block)
+sea_ev:     .res 1             ; next event 0..4 (5 = season over)
+pts_lo:     .res 20            ; season points per driver
+pts_hi:     .res 20
+up_lvl:     .res 3             ; upgrades owned: tires, engine, chassis (0..3)
+up_avail:   .res 1             ; upgrades waiting to be fitted
+SEA_BYTES = up_avail + 1 - sea_ev
+rw:         .res 20            ; round wins at this event
+ss_lo:      .res 20            ; this qualifying session's ET per driver
+ss_hi:      .res 20
+sea_pts0:   .res 2             ; player's points before this event
+sea_order:  .res 20            ; points standings
+sea_sel:    .res 1             ; shop cursor
+sea_bonus:  .res 1             ; upgrades the sponsor just gave
+sea_direct: .res 1             ; shop drawing: 1 = PPU off, 0 = VRAM queue
+car_pen_lo: .res 2             ; acceleration penalty below / above ~200 mph
+car_pen_hi: .res 2
 eng_rpm:    .res 2             ; engine sound: rpm of each car (0 off .. 255)
 eng_lope:   .res 1             ; countdown to the next misfire bang
 eng_hi:     .res 1             ; last pulse 2 period high byte written
@@ -247,7 +270,7 @@ drv_name2:  .res NAME_LEN
 trophy_x:   .res 1             ; 0 = no trophy on the time slip
 
 ; national event
-game_mode:  .res 1             ; 0 single race, 1 national event
+game_mode:  .res 1             ; 0 single race, 1 national event, 2 season
 ne_stage:   .res 1             ; 0 qualifying, 1 eliminations
 ne_sess:    .res 1             ; qualifying sessions run (0..4)
 ne_opp:     .res 1             ; current opponent's driver number
@@ -286,6 +309,9 @@ sv_name1:   .res NAME_LEN
 sv_name2:   .res NAME_LEN
 sv_sum:     .res 1
 SV_SIZE = sv_sum - sv_magic
+sv_sea_magic: .res 4           ; season in progress
+sv_sea:     .res 45
+sv_sea_sum: .res 1
 
 ; ---------------------------------------------------------------------
 .segment "CODE"
@@ -296,6 +322,7 @@ SV_SIZE = sv_sum - sv_magic
 .include "screens.s"
 .include "sound.s"
 .include "natl.s"
+.include "season.s"
 
 .segment "RODATA"
 .include "data.s"
@@ -404,9 +431,15 @@ main_loop:
     jmp main_loop
 @n5:
     cmp #ST_LADDER
-    bne @n6
+    bne @n7
     jsr ladder_frame
     jmp main_loop
+@n7:
+    cmp #ST_SHOP
+    bcc @n6                    ; ST_SLIP
+    jsr sea_dispatch           ; season screens
+    jmp main_loop
+
 @n6:
     jsr slip_frame
     jmp main_loop
