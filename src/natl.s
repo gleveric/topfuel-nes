@@ -103,9 +103,15 @@ ne_after_race:
     jmp ladder_init
 
 ; dw = car X's 1000 ft ET in ms; carry set if it has no time
+; a red light still counts (qualifying, records) when the run was otherwise clean
 car_et_ms:
     lda car_dq,x
+    beq @ok
+    cmp #1
     bne @none
+    lda car_xfoul,x
+    bne @none
+@ok:
     lda car_marki,x
     cmp #4
     bne @none

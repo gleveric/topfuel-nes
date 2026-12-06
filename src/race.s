@@ -110,6 +110,7 @@ car_reset:
     sta car_vlath,x
     sta car_phase,x
     sta car_dq,x
+    sta car_xfoul,x
     sta car_chute,x
     sta car_flags,x
     sta car_in,x
@@ -1385,7 +1386,10 @@ lane_check:
     cmp #1
     bne @c2                    ; past the finish: no centerline DQ
     lda car_dq,x
+    beq @cl
+    sta car_xfoul,x            ; already fouled: note it, the first foul stands
     bne @c2
+@cl:
     lda #2
     sta car_dq,x
     jsr beep_red
@@ -1410,7 +1414,10 @@ do_crash:
     cmp #2
     bcs @kept
     lda car_dq,x               ; the first foul stands (a red light stays a red light)
+    beq @dq3
+    sta car_xfoul,x
     bne @kept
+@dq3:
     lda #3
     sta car_dq,x
 @kept:

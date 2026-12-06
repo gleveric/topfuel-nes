@@ -191,6 +191,7 @@ car_tgrip:  .res 2
 car_grip:   .res 2
 car_phase:  .res 2             ; 0 pre-race, 1 running, 2 past finish, 3 stopped
 car_dq:     .res 2             ; 0 ok, 1 red light, 2 centerline, 3 crash
+car_xfoul:  .res 2             ; a centerline/crash foul after a red light
 car_chute:  .res 2
 car_flags:  .res 2
 car_in:     .res 2

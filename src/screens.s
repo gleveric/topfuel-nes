@@ -806,22 +806,8 @@ compute_results:
     ldx #0
 @rl:
     stx cur
-    lda car_dq,x
-    bne @next
-    lda car_marki,x
-    cmp #4
-    bne @next
-    txa
-    asl a
-    asl a
-    tay
-    lda car_tl+3,y
-    sta d_num
-    lda car_tm+3,y
-    sta d_num+1
-    lda car_th+3,y
-    sta d_num+2
-    jsr ticks_to_ms
+    jsr car_et_ms              ; clean runs, red lights included
+    bcs @next
     ldx cur
     lda dw
     cmp new_et
