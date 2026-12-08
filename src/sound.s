@@ -79,8 +79,14 @@ sound_race:
     beq @tg
 @live:
     lda car_flags,x
-    and #(F_BURN|F_SPIN|F_CRASH)
+    and #(F_SPIN|F_CRASH)
     bne @full
+    lda car_flags,x
+    and #F_BURN
+    beq @nb
+    lda #190                   ; burnout: light throttle, tires spinning
+    bne @rt
+@nb:
     lda car_flags,x
     and #F_THROTTLE
     beq @tg

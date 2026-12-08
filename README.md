@@ -66,6 +66,10 @@ Pick **MODE** on the title screen.
     order you like. After each event your sponsor gives you 1 more part plus 1 per round
     win. With all 9 parts the car runs as it does in the other modes, fast enough for
     world records. In a season the computer drivers' cars match their ranking too.
+  - **Crash damage**: crash on a run and one of your fitted parts is wrecked, picked at
+    random. The time slip shows CRASH DAMAGE and the part, and it is gone for good
+    (it is saved at once, so resetting the console does not bring it back). Your sponsor
+    can replace it after the event.
   - The season is saved to battery RAM after every event and every part you fit.
     Choose SEASON again to continue it, or press B there to start a new one.
 
@@ -74,16 +78,24 @@ victory fanfare plays. Win the event and it plays again on the champion screen.
 
 ## How a run works
 
-1. **Burnout**: hold A+B. The TIRES gauge changes colour as the tires heat:
-   blue (cold), cyan, **green (optimal)**, yellow, red (too hot). Tires cool slowly
-   during the short roll up to the beams (the burnout box is 10 ft back), so finish
-   the burnout a little hot. Once your
-   pre-stage bulb is lit the temperature is locked in: waiting does not cool it any
-   further. Cold or hot tires give less grip.
+1. **Burnout**: hold A+B. The car starts in the burnout box 10 ft behind the line and
+   pulls forward through the burnout, with the throttle barely open: tire smoke, no
+   header flames. The TIRES gauge changes colour as the tires heat:
+   blue (cold), cyan, **green (optimal)**, yellow, red (too hot). A good burnout turns
+   green about 20 ft past the starting line. Tires cool slowly while you back up and
+   stage, so finish the burnout a little hot. Once your pre-stage bulb is lit the
+   temperature is locked in: waiting does not cool it any further. Cold or hot tires
+   give less grip.
    You get more wheelspin, smoke, twitchier steering, and a slower ET and MPH.
-2. **Stage**: hold Up to roll forward. The pre-stage bulbs light first, then the stage
-   bulbs. Let go when the HUD says STAGED. If you roll too deep, back up with Down.
-   The white **starting line** is painted across the track at the beams. Small orange\n   **timing blocks** sit between the lanes at the start, 60, 330, 660 and 1000 ft, and\n   grandstands full of fans line both sides, 20 ft back, from the start to the finish.
+2. **Stage**: hold Down to back up behind the line (the HUD says DOWN=BACK while you
+   are past the beams), then hold Up to roll forward. The pre-stage bulbs light first,
+   then the stage bulbs. Let go when the HUD says STAGED. If you roll too deep, back
+   up with Down.
+   The white **starting line** is painted across the track at the beams. Small orange
+   **timing blocks** sit between the lanes at the start, 60, 330, 660 and 1000 ft, and
+   grandstands full of fans line both sides, 20 ft back, from the start to the finish.
+   **Courtesy staging**: the computer driver waits at pre-stage until you have
+   pre-staged, then stages, so it never "double bulbs" you.
    **Auto-start rule**: once both cars are pre-staged and one is fully staged, the
    other driver has **7 seconds** to stage. The HUD flashes STAGE NOW!; after that
    the car is disqualified (TIMED OUT, red bulb) and the other car runs alone.
@@ -93,7 +105,10 @@ victory fanfare plays. Win the event and it plays again on the champion screen.
    pre-stage and stage bulbs on top, then three ambers, a green and a red per lane on
    a white-outlined pole. Once both cars are staged, all three ambers light together. The green
    comes on .400 s later. Leaving before the green is a **red light** (disqualified).
-   Reaction time is shown on the HUD and the time slip.
+   **Rollout**: the car takes about .20 s from hitting the throttle to clearing the
+   start beam (the clutch and tires need a moment to get it rolling), so you can
+   anticipate the green a little. The reaction time and ET start when the car leaves
+   the beam. Reaction time is shown on the HUD and the time slip.
 4. **The run**: hold A and keep the car in the dark rubber **groove** of your lane.
    The further you drift from the groove, the less grip you have. Crossing the center
    line before the finish is a DQ. Touching the wall (or the other car) is a crash and a

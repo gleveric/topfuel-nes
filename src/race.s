@@ -12,6 +12,9 @@ DQ_TIMEOUT = 4
 STAGE_LIMIT = 420                ; 7 s to stage once the other car is staged           ; 2400 ft: sand trap / catch net
 D_NEAR     = $00F800           ; -2 ft: creep slows down here
 BRAKE      = 2900
+BURN_ACC   = 6                 ; burnout: speed gain per frame (1/1024 ft/frame)
+BURN_MAX   = 480               ; burnout top speed, ~28 ft/s
+LAUNCH_DLY = 5                 ; rollout: frames from the throttle to the car moving (~.20 s to the beam)
 GREEN_DELAY= 40000             ; .400 s pro tree, in 10 us ticks
 TICKS_FRAME= 1664
 
@@ -111,6 +114,7 @@ car_reset:
     sta car_phase,x
     sta car_dq,x
     sta car_xfoul,x
+    sta car_ldly,x
     sta car_chute,x
     sta car_flags,x
     sta car_in,x
@@ -649,7 +653,8 @@ car_prerace:
     cmp #(BTN_A|BTN_B)
     bne @noburn
     lda car_flags,x
-    ora #(F_BURN|F_THROTTLE)
+    ora #F_BURN                ; a quarter-inch of throttle: smoke, no header flames
+    and #<~F_THROTTLE
     sta car_flags,x
     lda car_temp,x
     cmp #255
@@ -663,11 +668,36 @@ car_prerace:
     ora #F_BURNED
     sta car_flags,x
 @nb:
-    lda #0
+    ; the car pulls forward through the burnout: green tires ~20 ft past the line
+    lda car_rev,x
+    beq @bf
+    lda car_sl,x               ; rolling backwards: stop first
+    ora car_sh,x
+    beq @bz
+    jmp @stop
+@bz:
+    sta car_rev,x
+@bf:
+    lda car_sl,x
+    clc
+    adc #BURN_ACC
     sta car_sl,x
+    lda car_sh,x
+    adc #0
     sta car_sh,x
+    cmp #>BURN_MAX
+    bcc @bm
+    lda #>BURN_MAX
+    sta car_sh,x
+    lda car_sl,x
+    cmp #<BURN_MAX
+    bcc @bm
+    lda #<BURN_MAX
+    sta car_sl,x
+@bm:
+    lda #0
     sta car_sf,x
-    jmp @steer
+    jmp @move
 @noburn:
     lda car_flags,x
     and #<~(F_BURN|F_THROTTLE)
@@ -675,7 +705,7 @@ car_prerace:
     and #F_PRESTAGE            ; pre-staged: tire temperature is frozen
     bne @nocool
     lda frame_cnt
-    and #15
+    and #31                    ; cools 1 degree every ~.5 s
     bne @nocool
     lda car_temp,x
     cmp #41
@@ -697,12 +727,19 @@ car_prerace:
 @nolaunch:
     lda t0
     and #BTN_B
-    bne @stop
+    jne @stop
     lda t0
     and #BTN_UP
     beq @noup
-    lda #0
+    lda car_rev,x
+    beq @fw
+    lda car_sl,x               ; still backing up: stop first
+    ora car_sh,x
+    bne @stop
     sta car_rev,x
+@fw:
+    lda car_sh,x               ; still rolling from the burnout: slow down first
+    bne @stop
     lda car_d2,x
     bne @near
     lda car_d1,x
@@ -729,22 +766,49 @@ car_prerace:
     lda t0
     and #BTN_DOWN
     beq @stop
+    lda car_rev,x
+    bne @rv
+    lda car_sl,x               ; still rolling forward: stop first
+    ora car_sh,x
+    bne @stop
     lda #1
     sta car_rev,x
-    lda #26
+@rv:
+    lda #26                    ; ~1.5 ft/s through the beams
+    sta t1
+    CMPD D_BEAM
+    bcc @rs
+    lda #171                   ; ~10 ft/s back from the burnout
+    sta t1
+@rs:
+    lda car_sl,x
+    clc
+    adc #6
+    cmp t1
+    bcc @rt
+    lda t1
+@rt:
     sta car_sl,x
     lda #0
     sta car_sh,x
     jmp @move
 @stop:
+    lda #12                    ; coast down (harder from burnout speed)
+    ldy car_sh,x
+    beq @s1
+    lda #24
+@s1:
+    sta t1
     lda car_sl,x
     sec
-    sbc #12
+    sbc t1
+    sta car_sl,x
+    lda car_sh,x
+    sbc #0
     bcs @s2
     lda #0
-@s2:
     sta car_sl,x
-    lda #0
+@s2:
     sta car_sh,x
 @move:
     lda car_rev,x
@@ -754,7 +818,7 @@ car_prerace:
     adc car_sl,x
     sta car_d0,x
     lda car_d1,x
-    adc #0
+    adc car_sh,x
     sta car_d1,x
     lda car_d2,x
     adc #0
@@ -766,7 +830,7 @@ car_prerace:
     sbc car_sl,x
     sta car_d0,x
     lda car_d1,x
-    sbc #0
+    sbc car_sh,x
     sta car_d1,x
     lda car_d2,x
     sbc #0
@@ -844,6 +908,8 @@ stage_lights:
 @r: rts
 
 car_launch:
+    lda #LAUNCH_DLY            ; clutch and tires take a moment to get the car rolling
+    sta car_ldly,x
     lda #1
     sta car_phase,x
     lda #0
@@ -892,6 +958,14 @@ car_running:
     beq @lt
     inc car_ltime,x
 @lt:
+    lda car_ldly,x             ; rollout delay: throttle open, car not moving yet
+    beq @go
+    dec car_ldly,x
+    lda car_flags,x
+    ora #F_THROTTLE
+    sta car_flags,x
+    rts
+@go:
     lda car_in,x
     sta t0
     and #BTN_SEL
@@ -1557,7 +1631,7 @@ ai_setup:
     jsr rand
     and ai_tmask,y
     clc
-    adc #158                   ; cools ~7 deg before pre-stage
+    adc #161                   ; cools ~11 deg backing up and staging
     sec
     sbc ai_thalf,y
     sta ai_target+1
@@ -1599,13 +1673,13 @@ ai_update:
     bcs @burned
     lda #(BTN_A|BTN_B)
     sta t0
-    bne @out
+    jne @out
 @burned:
     lda #2
     sta ai_state+1
     lda #0
     sta ai_count+1
-    beq @out
+    jeq @out
 @s2:
     cmp #2
     bne @s3
@@ -1615,19 +1689,35 @@ ai_update:
     bcc @out
     lda #3
     sta ai_state+1
-    bne @out
+    lda #0
+    sta ai_count+1             ; state 3 uses it as "backed up" flag
+    beq @out
 @s3:
     cmp #3
     bne @s4
-    lda car_flags+1
-    and #F_STAGE
-    bne @staged
-    CMPD D_BEAM
-    bcc @fwd
+    lda ai_count+1             ; first back up behind the line after the burnout
+    bne @fwd
+    CMPD D_NEAR
+    bcc @behind
     lda #BTN_DOWN
     sta t0
     bne @out
+@behind:
+    inc ai_count+1
 @fwd:
+    lda car_flags+1
+    and #F_STAGE
+    bne @staged
+    ; courtesy: no double bulbing. Wait at pre-stage for the other driver
+    lda car_flags+1
+    and #F_PRESTAGE
+    beq @up
+    lda car_dq
+    bne @up
+    lda car_flags
+    and #F_PRESTAGE
+    beq @out
+@up:
     lda #BTN_UP
     sta t0
     bne @out

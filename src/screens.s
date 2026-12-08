@@ -850,6 +850,7 @@ slip_init:
     jsr clear_oam
     jsr clear_nt
     jsr compute_results
+    jsr sea_crash              ; season: a crash costs a part
     PRINT 5, 2, str_slip
     PRINT 12, 5, str_left
     PRINT 23, 5, str_right
@@ -883,6 +884,8 @@ slip_init:
     jsr slip_column
     ldx #1
     jsr slip_column
+    jsr slip_mov
+    jsr sea_crash_msg
     ; new records
     lda rec_et_car
     cmp #$FF
@@ -1044,6 +1047,73 @@ slip_print5:
     jsr rc_addr
     lda #5
     jmp print_txt
+
+
+; margin of victory (both cars reached the finish): "MOV" + D.DDDD on row 15
+slip_mov:
+    lda car_marki
+    cmp #4
+    jne @no
+    lda car_marki+1
+    cmp #4
+    jne @no
+    sec                        ; d_num = |finish tick 0 - finish tick 1|
+    lda car_fl
+    sbc car_fl+1
+    sta d_num
+    lda car_fm
+    sbc car_fm+1
+    sta d_num+1
+    lda car_fh
+    sbc car_fh+1
+    sta d_num+2
+    bcs @pos
+    ldx #0
+    sec
+@neg:
+    lda #0
+    sbc d_num,x
+    sta d_num,x
+    inx
+    cpx #3
+    bne @neg
+@pos:
+    lda #10                    ; ticks are 10 us: -> 0.1 ms units
+    sta d_den
+    lda #0
+    sta d_den+1
+    jsr div24_16
+    lda d_num
+    sta dw
+    lda d_num+1
+    sta dw+1
+    lda d_num+2
+    beq @ok
+    lda #$FF
+    sta dw
+    sta dw+1
+@ok:
+    jsr bin16_dec
+    lda dec_buf
+    ora #T_DIGIT
+    sta txt
+    lda #T_DOT
+    sta txt+1
+    ldx #1
+@d: lda dec_buf,x
+    ora #T_DIGIT
+    sta txt+1,x
+    inx
+    cpx #5
+    bne @d
+    PRINT 1, 15, str_mov
+    ldy #9                     ; left of the trophy
+    lda #15
+    jsr rc_addr
+    lda #6
+    jmp print_txt
+@no:
+    rts
 
 slip_col:   .byte 11, 22
 slip_rows:  .byte 9, 10, 11, 13

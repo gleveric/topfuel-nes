@@ -1011,3 +1011,53 @@ draw_bigtrophy:
     cpy #12
     bne @l
     rts
+
+; season: a crash costs one fitted part, picked at random (called by slip_init).
+; crash_part = 0 tires, 1 engine, 2 chassis, $FF = nothing lost
+sea_crash:
+    lda #$FF
+    sta crash_part
+    lda game_mode
+    cmp #2
+    bne @r
+    lda car_flags
+    and #F_CRASH
+    beq @r
+    jsr rand
+@m3:
+    cmp #3
+    bcc @ok
+    sbc #3
+    bcs @m3
+@ok:
+    tax
+    ldy #3                     ; try each kind once, starting at the random one
+@l: lda up_lvl,x
+    bne @take
+    inx
+    cpx #3
+    bne @n
+    ldx #0
+@n: dey
+    bne @l
+@r: rts
+@take:
+    dec up_lvl,x
+    stx crash_part
+    jmp sea_save               ; resetting the console does not undo the damage
+
+; "CRASH DAMAGE -1 <PART>" on the time slip
+sea_crash_msg:
+    lda crash_part
+    bmi @r
+    PRINT 4, 18, str_dmg
+    ldx crash_part
+    lda part_names_lo,x
+    sta ptr
+    lda part_names_hi,x
+    sta ptr+1
+    NTADDR 20, 18
+    jmp print_at
+@r: rts
+part_names_lo: .byte <str_up_t, <str_up_e, <str_up_c
+part_names_hi: .byte >str_up_t, >str_up_e, >str_up_c

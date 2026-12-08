@@ -3,6 +3,11 @@ local OUT = "C:/Users/gleve/source/repos/DragRacingNES/build/shots/"
 local A = { gs=0x%game_state%, rp=0x%race_phase%, temp=0x%car_temp%, flags=0x%car_flags%,
             phase=0x%car_phase%, lath=0x%car_lath%, dq=0x%car_dq% }
 local function rd(a) return emu.read(a, emu.memType.nesMemory, false) end
+-- staging after the rolling burnout: back up behind the line (-2 ft), then creep in
+local bk = {}
+local function dist(c) return rd(0x%car_d0% + c) + 256 * rd(0x%car_d1% + c) + 65536 * rd(0x%car_d2% + c) end
+local function staged_now(c, m) if bk[c] and (rd(0x%car_flags% + c) & (m or 2)) ~= 0 then bk[c] = nil; return true end return false end
+local function stage_step(i, c) if not bk[c] then if dist(c) >= 0x00F800 then i.down = true else bk[c] = true end else i.up = true end end
 local log = io.open(OUT .. "race_log.txt", "w")
 local function shot(name) local g = io.open(OUT .. name .. ".png", "wb"); g:write(emu.takeScreenshot()); g:close(); log:write("shot " .. name .. "\n") end
 local f, step, t0, input = 0, 0, 0, {}
@@ -24,7 +29,7 @@ emu.addEventCallback(function()
     if f - t0 == 80 then shot("burnout") end
     if rd(A.temp) >= %burn% then step = 2; t0 = f; log:write("burnout done f=" .. f .. "\n") end
   elseif step == 2 then -- stage
-    if (rd(A.flags) & 2) == 0 then input.up = true else step = 3; t0 = f; log:write("staged f=" .. f .. " temp=" .. rd(A.temp) .. "\n") end
+    if not staged_now(0) then stage_step(input, 0) else step = 3; t0 = f; log:write("staged f=" .. f .. " temp=" .. rd(A.temp) .. "\n") end
     if f - t0 == 200 then shot("creeping") end
   elseif step == 3 then
     if rp >= 2 then step = 4; t0 = f; shot("ambers") end

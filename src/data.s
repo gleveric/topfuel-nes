@@ -40,7 +40,7 @@ drift_tab: .byte 1, 2, 4       ; random steering disturbance
 ai_tmask:  .byte 63, 31, 7     ; burnout temperature error
 ai_thalf:  .byte 32, 16, 4
 ai_rmask:  .byte 15, 7, 3      ; reaction time spread (frames)
-ai_rbase:  .byte 26, 20, 18    ; frames after ambers before hitting the throttle
+ai_rbase:  .byte 21, 15, 13    ; frames after ambers before hitting the throttle (+5 rollout)
 ai_dz:     .byte 9, 5, 2       ; steering dead zone
 
 view_hz:   .byte 48, 176
@@ -66,7 +66,7 @@ msg2:  .byte "BURNOUT!  ",TXT_END
 msg3:  .byte "UP=STAGE  ",TXT_END
 msg4:  .byte "PRE-STAGED",TXT_END
 msg5:  .byte "STAGED    ",TXT_END
-msg6:  .byte "TOO DEEP  ",TXT_END
+msg6:  .byte "DOWN=BACK ",TXT_END
 msg7:  .byte "GO! GO!   ",TXT_END
 msg8:  .byte "RED LIGHT!",TXT_END
 msg9:  .byte "CENTERLINE",TXT_END
@@ -142,6 +142,7 @@ str_l_660:   .byte "1/8 ET",TXT_END
 str_l_660m:  .byte "1/8 MPH",TXT_END
 str_l_1000:  .byte "1000 ET",TXT_END
 str_l_1000m: .byte "1000 MPH",TXT_END
+str_mov:     .byte "MOV",TXT_END
 str_win:     .byte "WIN",TXT_END
 str_lose:    .byte "-",TXT_END
 str_redl:    .byte "RED LIGHT",TXT_END
@@ -250,6 +251,7 @@ str_s_cont:  .byte "A = CONTINUE",TXT_END
 str_s_new:   .byte "B = NEW SEASON",TXT_END
 str_shop:    .byte "SPONSOR UPGRADES",TXT_END
 str_shop_n:  .byte "PARTS TO FIT:",TXT_END
+str_dmg:     .byte "CRASH DAMAGE -1",TXT_END
 str_up_t:    .byte "TIRES",TXT_END
 str_up_t2:   .byte "QUICKER LAUNCH, 60 FT",TXT_END
 str_up_e:    .byte "ENGINE",TXT_END
