@@ -16,7 +16,7 @@ SEA_EVENTS = 5
     jsr print_ctr
 .endmacro
 
-; ---- jump table for the season screens (main loop: states 7..11)
+; ---- jump table for the season screens and the trophy case (main loop: states 7..12)
 sea_dispatch:
     sec
     sbc #ST_SHOP
@@ -28,7 +28,7 @@ sea_dispatch:
     pha
     rts
 sea_frames:
-    .word shop_frame-1, event_frame-1, sea_stand_frame-1, sfinal_frame-1, scont_frame-1
+    .word shop_frame-1, event_frame-1, sea_stand_frame-1, sfinal_frame-1, scont_frame-1, case_frame-1
 
 ; ---------------------------------------------------------------------
 ;  battery save of sea_ev .. up_avail
@@ -908,6 +908,7 @@ sfinal_init:
     sta t7
     cmp #1
     bne @lost
+    jsr st_title_won           ; trophy case
     ; season champion: the big trophy and the champion's theme
     PCTR 3, str_schamp
     lda #6

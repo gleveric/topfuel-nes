@@ -99,6 +99,7 @@ ne_after_race:
     bne @go
     lda #2
     sta ne_over
+    jsr st_event_won           ; trophy case
 @go:
     jmp ladder_init
 

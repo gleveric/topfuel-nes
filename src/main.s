@@ -45,6 +45,7 @@ ST_EVENT  = 8                  ; season: event intro
 ST_SEASON = 9                  ; season: points standings
 ST_SFINAL = 10                 ; season: champion / season over
 ST_SCONT  = 11                 ; season: continue or start a new one
+ST_CASE   = 12                 ; trophy case and career stats
 
 NE_FIELD  = 20                 ; drivers at a national event
 NE_ME     = 19                 ; the player's driver number
@@ -163,6 +164,11 @@ rec_mph_name:.res NAME_LEN
 name1:      .res NAME_LEN
 name2:      .res NAME_LEN
 title_dirty:.res 1
+case_page:  .res 1             ; trophy case: 0 trophies, 1 career stats
+case_i:     .res 1
+case_row:   .res 1
+case_n:     .res 4
+rec_row:    .res 1             ; row of the ET record line (MPH below)
 
 ; title / name entry
 menu_sel:   .res 1
@@ -315,6 +321,30 @@ SV_SIZE = sv_sum - sv_magic
 sv_sea_magic: .res 4           ; season in progress
 sv_sea:     .res 45
 sv_sea_sum: .res 1
+; career stats and trophies of Driver 1 (case.s); st_runs .. st_champ are summed
+st_magic:   .res 4
+st_runs:    .res 2             ; every run to the time slip
+st_wins:    .res 2
+st_loss:    .res 2
+st_fin:     .res 2             ; runs with a 1000 ft time (ET and MPH averages)
+st_etsum:   .res 4             ; ms
+st_mphsum:  .res 4             ; hundredths of mph
+st_rtn:     .res 2             ; runs with a reaction time (no red light)
+st_rtsum:   .res 4             ; ms
+st_perf:    .res 2             ; reaction times under .010
+st_red:     .res 2
+st_cross:   .res 2
+st_crash:   .res 2
+st_hole:    .res 2             ; holeshot wins: won with the slower ET
+st_streak:  .res 2
+st_bstreak: .res 2
+st_bet:     .res 2             ; best ET, ms ($FFFF none)
+st_tmph:    .res 2             ; top speed (0 none)
+st_brt:     .res 2             ; best reaction time, ms ($FFFF none)
+st_evw:     .res 5             ; season event wins, by event
+st_new:     .res 1             ; national event wins (National Event mode)
+st_champ:   .res 1             ; season championships
+st_sum:     .res 1
 
 ; ---------------------------------------------------------------------
 .segment "CODE"
@@ -326,6 +356,7 @@ sv_sea_sum: .res 1
 .include "sound.s"
 .include "natl.s"
 .include "season.s"
+.include "case.s"
 
 .segment "RODATA"
 .include "data.s"
@@ -396,6 +427,7 @@ reset:
 
     jsr apu_init
     jsr load_save
+    jsr st_check
     lda #1
     sta num_players
     sta difficulty

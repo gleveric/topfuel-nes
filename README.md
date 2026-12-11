@@ -76,6 +76,22 @@ Pick **MODE** on the title screen.
 Win a race and a trophy appears next to your column on the time slip while a short
 victory fanfare plays. Win the event and it plays again on the champion screen.
 
+### Trophy Case
+
+Pick **TROPHY CASE** on the title screen. LEFT, RIGHT or A turns the page; B, SELECT or
+START goes back. Everything is kept in battery RAM. CLEAR RECORDS resets only the world
+records, not the trophy case.
+
+- **Trophies**: one for each Season event, showing how many times you have won it, one
+  for National Event wins and the big Season Champion trophy. A trophy is grey until you
+  win it the first time.
+- **Career stats** for Driver 1, the left lane, in every mode: runs, wins, losses, win
+  percentage, current and best win streak, average ET, MPH and reaction time, best ET, top
+  speed, best reaction time, holeshot wins (won with the slower ET, thanks to a better
+  light), lights under .010, red lights, centerline fouls and crashes. Qualifying runs
+  count as runs but not as wins or losses. A red-light run that was otherwise clean
+  still counts toward the ET and MPH averages, as it does for qualifying.
+
 ## How a run works
 
 1. **Burnout**: hold A+B. The car starts in the burnout box 10 ft behind the line and
@@ -164,6 +180,7 @@ Lua scripts and saves screenshots to `build/shots/`.
 - `src/screens.s`: title menu, name entry, time slip, save file
 - `src/natl.s`: National Event (qualifying, standings, flag screen, ladder)
 - `src/season.s`: Season (events, NHRA points, sponsor upgrades, standings, save)
+- `src/case.s`: Trophy Case and career stats (recording, battery save, the screen)
 - `src/sound.s`: engine noise, tree beeps, music engine; `src/music.s`: the original
   title theme, the national anthem, the victory fanfare and the champion's theme
 - `src/math.s`, `src/ppu.s`, `src/data.s`

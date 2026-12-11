@@ -109,17 +109,37 @@ rc_addr:
     sta t1
     rts
 
-; print record lines (PPU off) at rows 25/26
+; print the world records (PPU off): heading on row 24, lines on rows 26/27
 print_records:
     PRINT 7, 24, str_world
-    PRINT 1, 26, str_rec_et
-    PRINT 1, 27, str_rec_mph
+    lda #26
+; the two record lines only, ET on row A and MPH below (title screen: rows 27/28)
+print_rec_rows:
+    sta rec_row
+    lda #<str_rec_et
+    sta ptr
+    lda #>str_rec_et
+    sta ptr+1
+    lda rec_row
+    ldy #1
+    jsr rc_addr
+    jsr print_at
+    lda #<str_rec_mph
+    sta ptr
+    lda #>str_rec_mph
+    sta ptr+1
+    ldx rec_row
+    inx
+    txa
+    ldy #1
+    jsr rc_addr
+    jsr print_at
     lda rec_et
     sta dw
     lda rec_et+1
     sta dw+1
     jsr fmt_time
-    lda #26
+    lda rec_row
     ldy #13
     jsr rc_addr
     lda #5
@@ -129,12 +149,14 @@ print_records:
     lda rec_mph+1
     sta dw+1
     jsr fmt_mph
-    lda #27
+    ldx rec_row
+    inx
+    txa
     ldy #12
     jsr rc_addr
     lda #6
     jsr print_txt
-    lda #26
+    lda rec_row
     ldy #20
     jsr rc_addr
     jsr set_addr
@@ -144,7 +166,9 @@ print_records:
     inx
     cpx #NAME_LEN
     bne @a
-    lda #27
+    ldx rec_row
+    inx
+    txa
     ldy #20
     jsr rc_addr
     jsr set_addr
@@ -202,8 +226,10 @@ title_init:
     PRINT 8, 17, str_m_diff
     PRINT 8, 19, str_m_drv1
     PRINT 8, 21, str_m_drv2
-    PRINT 8, 23, str_m_clear
-    jsr print_records
+    PRINT 8, 23, str_m_case
+    PRINT 8, 25, str_m_clear
+    lda #27                    ; records below the menu, no heading
+    jsr print_rec_rows
     lda #<menu_pal
     sta ptr
     lda #>menu_pal
@@ -279,7 +305,7 @@ title_frame:
     beq @nu
     dec menu_sel
     bpl @d
-    lda #6
+    lda #7
     sta menu_sel
     bne @d
 @nu:
@@ -288,7 +314,7 @@ title_frame:
     beq @nd
     inc menu_sel
     lda menu_sel
-    cmp #7
+    cmp #8
     bcc @d
     lda #0
     sta menu_sel
@@ -361,6 +387,12 @@ title_frame:
     lda #1
     jmp name_init
 @i5:
+    cmp #6
+    bne @i6
+    lda #0
+    sta case_page
+    jmp case_init
+@i6:
     lda clear_arm
     bne @doclear
     lda #1
@@ -376,7 +408,9 @@ title_frame:
 @draw:
     lda title_dirty
     jeq @out
-    lda #0
+    cmp #2                     ; the update takes two frames (one is too much
+    beq @values               ; for vertical blank): the cursor, then the values
+    lda #2
     sta title_dirty
     ; cursor
     ldx #0
@@ -401,8 +435,12 @@ title_frame:
     jsr vq_end
     ldx t4
     inx
-    cpx #7
+    cpx #8
     bne @cur
+    jmp @out
+@values:
+    lda #0
+    sta title_dirty
     ; mode
     NTADDR 14, 13
     lda #<str_single
@@ -471,7 +509,7 @@ title_frame:
     lda #NAME_LEN
     jsr vq_txt
     ; clear-records prompt
-    NTADDR 22, 23
+    NTADDR 22, 25
     lda #<str_blank8
     sta ptr
     lda #>str_blank8
@@ -850,6 +888,7 @@ slip_init:
     jsr clear_oam
     jsr clear_nt
     jsr compute_results
+    jsr stats_record           ; career stats (case.s)
     jsr sea_crash              ; season: a crash costs a part
     PRINT 5, 2, str_slip
     PRINT 12, 5, str_left

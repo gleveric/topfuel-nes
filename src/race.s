@@ -885,12 +885,22 @@ car_prerace:
     jmp check_beam_out
 @r: rts
 
+; A car only stages creeping forward or stopped in the beams. Rolling through
+; them in the burnout or backing up behind the line lights nothing, so the
+; other driver (and the staging clock) never takes it for a staged car.
 stage_lights:
     lda car_flags,x
     and #<~(F_PRESTAGE|F_STAGE)
     sta car_flags,x
-    and #F_BEAMOUT
+    and #(F_BEAMOUT|F_BURN)
     bne @r
+    lda car_sh,x               ; faster than a creep: still rolling from the burnout
+    bne @r
+    lda car_rev,x
+    beq @fwd
+    lda car_sl,x               ; backing up and still moving
+    bne @r
+@fwd:
     CMPD D_BEAM
     bcs @r
     CMPD D_STAGE
