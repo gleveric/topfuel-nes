@@ -565,13 +565,21 @@ nmi:
     sta $8001
     jmp @noirq
 @race:
+    ; race: the frame starts 8 lines above player 1's HUD, which is in the
+    ; second nametable, rows 16-17 (row 15 is black)
+    lda #CTRL_BASE|1
+    sta PPUCTRL
+    lda #0
+    sta PPUSCROLL
+    lda #120
+    sta PPUSCROLL
     ; race: HUD font bank for the top of the frame
     lda #0
     sta $8000
     lda #BK_RFONT
     sta $8001
     sta $E000
-    lda #15                    ; first event at line 16
+    lda #23                    ; first event at line 24
     sta $C000
     sta $C001
     sta $E001
@@ -619,7 +627,7 @@ irq:
     bit PPUSTATUS
     lda #0
     sta PPUADDR
-    lda ev_lines,x
+    lda ev_srcy,x
     sta PPUSCROLL
     ldy ev_scroll,x
     lda ev_lo,x

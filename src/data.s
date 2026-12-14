@@ -22,11 +22,20 @@ ev_mask:
     .byte MASK_ON, MASK_ON
     .res 16, MASK_CLIP
 
-; scanlines of the split screen IRQ events
+; scanlines of the split screen IRQ events. The top 8 lines stay black: TVs and
+; emulators with overscan hide them.
 ev_lines:
+    .byte 24
+    .byte 56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116
+    .byte 124
+    .byte 144
+    .byte 176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236
+; nametable line shown from each event on: player 1's view sits 8 lines lower on
+; screen than in the nametable
+ev_srcy:
     .byte 16
     .byte 48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108
-    .byte 116
+    .byte 124
     .byte 144
     .byte 176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236
 
@@ -39,13 +48,13 @@ mark_hi:  .byte ^D_BEAM, ^$01F400, ^$062C00, ^$0B5400, ^$10A400
 drift_tab: .byte 1, 2, 4       ; random steering disturbance
 ai_tmask:  .byte 63, 31, 7     ; burnout temperature error
 ai_thalf:  .byte 32, 16, 4
-ai_rmask:  .byte 15, 7, 3      ; reaction time spread (frames)
-ai_rbase:  .byte 21, 15, 13    ; frames after ambers before hitting the throttle (+5 rollout)
+ai_rmask:  .byte 3, 3, 3       ; reaction time spread (frames)
+ai_rbase:  .byte 17, 15, 13    ; frames after ambers before hitting the throttle; RT .087-.136, .053-.103, .004-.070
 ai_dz:     .byte 9, 5, 2       ; steering dead zone
 
-view_hz:   .byte 48, 176
-view_ctop: .byte 16, 144
-view_cbot: .byte 96, 224
+view_hz:   .byte 56, 176
+view_ctop: .byte 24, 144
+view_cbot: .byte 104, 224
 tree_x:    .byte 116, 132
 
 ; HUD strings

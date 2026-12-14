@@ -71,7 +71,7 @@ emu.addEventCallback(function()
       if rd(A.phase) >= 1 then step = 4 end
     elseif step == 4 then
       input.a = true
-      input.right = true         -- straight into the wall
+      input.left = true          -- straight into the outside wall
       if rd(A.phase) >= 2 then step = 5; t0 = f end
     elseif step == 5 then
       input.select = true

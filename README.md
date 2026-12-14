@@ -123,7 +123,7 @@ records, not the trophy case.
    comes on .400 s later. Leaving before the green is a **red light** (disqualified).
    **Rollout**: the car takes about .20 s from hitting the throttle to clearing the
    start beam (the clutch and tires need a moment to get it rolling), so you can
-   anticipate the green a little. The reaction time and ET start when the car leaves
+   anticipate the green a little. A .000 is a perfect light; -.001 or earlier is red. The reaction time and ET start when the car leaves
    the beam. Reaction time is shown on the HUD and the time slip.
 4. **The run**: hold A and keep the car in the dark rubber **groove** of your lane.
    The further you drift from the groove, the less grip you have. Crossing the center
@@ -146,7 +146,8 @@ perfect run goes about .80 to 60 ft, 2.03 to 330 ft, 2.89 @ 301 mph at 660 ft an
 a very good one.
 
 In 1-player mode the bottom half of the screen shows the computer's view. Difficulty
-(Easy / Medium / Hard) sets the computer's reaction time, burnout accuracy and
+(Easy / Medium / Hard) sets the computer's reaction time (about .087-.136, .053-.103 and
+.004-.070 s; the real Top Fuel average is about .064), burnout accuracy and
 steering, and how much the track bumps your car around.
 
 ## Sound

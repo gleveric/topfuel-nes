@@ -202,7 +202,7 @@ build_events:
     ; low byte of the VRAM address for each event: coarse Y low bits + coarse X
     ldx #0
 @lo:
-    lda ev_lines,x
+    lda ev_srcy,x
     and #$38
     asl a
     asl a
@@ -1280,7 +1280,7 @@ check_beam_out:
     and #F_BEAMOUT
     jne @r
     CMPD D_BEAM
-    bcc @r
+    jcc @r
     lda car_flags,x
     ora #F_BEAMOUT
     inc hud_skip               ; reaction-time maths is heavy: HUD waits a frame
@@ -1322,6 +1322,20 @@ check_beam_out:
     sbc green_t+2
     sta car_rth,x
     bcs @r
+    ; less than .001 early reads .000: a perfect light, not a red one
+    cmp #$FF
+    bne @red
+    lda car_rtm,x
+    cmp #$FF
+    bne @red
+    lda car_rtl,x
+    cmp #<-99                  ; in 10 us ticks
+    bcc @red
+    lda #0
+    sta car_rtl,x
+    sta car_rtm,x
+    sta car_rth,x
+    beq @r
 @red:
     lda car_dq,x
     bne @r
@@ -1789,13 +1803,25 @@ ai_update:
 ; ---------------------------------------------------------------------
 ;  HUD
 ; ---------------------------------------------------------------------
+P1_ROW = 48                    ; player 1 HUD: second nametable, rows 16-17
 draw_hud_static:
-    ; player 1 (rows 0,1)
-    PRINT 1, 0, str_p1
-    PRINT 19, 0, str_mph
-    PRINT 23, 0, str_et
-    PRINT 1, 1, str_tires
-    PRINT 23, 1, str_rt
+    ; those rows use palette 1 (the sky below them keeps palette 3)
+    lda #$27
+    sta PPUADDR
+    lda #$E0
+    sta PPUADDR
+    lda #$F5
+    ldx #8
+@at:
+    sta PPUDATA
+    dex
+    bne @at
+    ; player 1
+    PRINT 1, P1_ROW, str_p1
+    PRINT 19, P1_ROW, str_mph
+    PRINT 23, P1_ROW, str_et
+    PRINT 1, P1_ROW+1, str_tires
+    PRINT 23, P1_ROW+1, str_rt
     PRINT 1, 16, str_p2
     lda num_players
     cmp #2
@@ -1807,7 +1833,7 @@ draw_hud_static:
     PRINT 1, 17, str_tires
     PRINT 23, 17, str_rt
     ; names
-    NTADDR 5, 0
+    NTADDR 5, P1_ROW
     jsr set_addr
     ldx #0
 @n1:
@@ -1825,7 +1851,7 @@ draw_hud_static:
     inx
     cpx #NAME_LEN
     bne @n2
-    NTADDR 7, 1
+    NTADDR 7, P1_ROW+1
     jsr set_addr
     lda #T_BLOCK
     sta PPUDATA
@@ -1841,10 +1867,10 @@ draw_hud_static:
     sta PPUDATA
     rts
 
-; HUD row address for car X: t1:t0 = $2000 or $2200 + A (column/offset)
+; HUD row address for car X: t1:t0 = $2600 or $2200 + A (column/offset)
 hud_addr:
     sta t0
-    lda #$20
+    lda #$26
     cpx #0
     beq @a
     lda #$22
