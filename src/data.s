@@ -68,7 +68,7 @@ str_rt:    .byte "RT",TXT_END
 str_computer: .byte "COMPUTER  ",TXT_END
 
 msg_tab:
-    .word msg0,msg1,msg2,msg3,msg4,msg5,msg6,msg7,msg8,msg9,msg10,msg11,msg12,msg13,msg14
+    .word msg0,msg1,msg2,msg3,msg4,msg5,msg6,msg7,msg8,msg9,msg10,msg11,msg12,msg13,msg14,msg15
 msg0:  .byte "          ",TXT_END
 msg1:  .byte "A+B=BURN  ",TXT_END
 msg2:  .byte "BURNOUT!  ",TXT_END
@@ -84,6 +84,7 @@ msg11: .byte "SEL=CHUTE ",TXT_END
 msg12: .byte "FINISHED  ",TXT_END
 msg13: .byte "STAGE NOW!",TXT_END
 msg14: .byte "TIMED OUT ",TXT_END
+msg15: .byte "DEEP STAGE",TXT_END
 
 ; ---- metasprites: dx, dy, tile pair, flags ($40 = h-flip); $80 ends
 meta_car_big:
@@ -153,6 +154,7 @@ str_l_1000:  .byte "1000 ET",TXT_END
 str_l_1000m: .byte "1000 MPH",TXT_END
 str_mov:     .byte "MOV",TXT_END
 str_win:     .byte "WIN",TXT_END
+str_hole:    .byte "HOLESHOT",TXT_END
 str_lose:    .byte "-",TXT_END
 str_redl:    .byte "RED LIGHT",TXT_END
 str_cross:   .byte "CROSSED",TXT_END
@@ -268,8 +270,8 @@ str_up_e2:   .byte "MORE MPH ON THE TOP END",TXT_END
 str_up_c:    .byte "CHASSIS",TXT_END
 str_up_c2:   .byte "QUICKER ALL THE WAY",TXT_END
 str_shop_h0: .byte "ALL 9 PARTS = RECORD PACE",TXT_END
-str_shop_h1: .byte "UP/DOWN PICK   A FIT IT",TXT_END
-str_shop_h2: .byte "START = GO RACING",TXT_END
+str_shop_h1: .byte "UP/DOWN PICK A PART TO FIT",TXT_END
+str_shop_h2: .byte "A = FIT   START = GO RACING",TXT_END
 str_ev_n:    .byte "EVENT   OF 5",TXT_END
 str_opener:  .byte "SEASON OPENER",TXT_END
 str_leader:  .byte "POINTS LEADER",TXT_END

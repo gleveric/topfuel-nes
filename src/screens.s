@@ -924,6 +924,7 @@ slip_init:
     ldx #1
     jsr slip_column
     jsr slip_mov
+    jsr slip_hole
     jsr sea_crash_msg
     ; new records
     lda rec_et_car
@@ -1087,6 +1088,57 @@ slip_print5:
     lda #5
     jmp print_txt
 
+
+; "HOLESHOT" beside the winner's trophy (row 17), in races that have a winner
+slip_hole:
+    lda game_mode
+    beq @h
+    lda ne_stage
+    beq @r                     ; qualifying runs have no winner
+@h: jsr holeshot
+    bcs @r
+    ldx winner
+    lda slip_col,x
+    sec
+    sbc #4
+    tay
+    lda #17
+    jsr rc_addr
+    lda #<str_hole
+    sta ptr
+    lda #>str_hole
+    sta ptr+1
+    jmp print_at
+@r: rts
+
+; C clear when the winner won on a holeshot: both runs clean and the winner's
+; ET the slower one, so the better reaction time won the race
+holeshot:
+    lda car_dq
+    ora car_dq+1
+    bne @no
+    lda winner
+    cmp #2
+    bcs @no
+    eor #1
+    tax
+    jsr car_et_ms
+    bcs @no
+    lda dw
+    sta mw
+    lda dw+1
+    sta mw+1
+    ldx winner
+    jsr car_et_ms
+    bcs @no
+    lda mw                     ; loser's ET < winner's: C clear
+    cmp dw
+    lda mw+1
+    sbc dw+1
+    rts
+@no:
+    sec
+    rts
 
 ; margin of victory (both cars reached the finish): "MOV" + D.DDDD on row 15
 slip_mov:

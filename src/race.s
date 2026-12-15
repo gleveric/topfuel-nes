@@ -7,6 +7,7 @@ D_START    = $00D800           ; -10 ft (burnout box)
 D_PRESTAGE = $00FD9A           ; -0.6 ft
 D_STAGE    = $010000           ;  0 ft
 D_BEAM     = $010400           ; +1 ft  (start beam / rollout)
+D_DEEP     = D_PRESTAGE + $400 ; the tire clears the pre-stage beam: deep staged
 D_TRAP     = $268000
 DQ_TIMEOUT = 4
 STAGE_LIMIT = 420                ; 7 s to stage once the other car is staged           ; 2400 ft: sand trap / catch net
@@ -115,6 +116,7 @@ car_reset:
     sta car_dq,x
     sta car_xfoul,x
     sta car_ldly,x
+    sta car_deep,x
     sta car_chute,x
     sta car_flags,x
     sta car_in,x
@@ -550,13 +552,12 @@ tree_update:
     jsr sound_off
     jmp slip_init
 
-; Z set when both cars are fully staged and stopped (a car that timed
-; out at staging counts as ready, so the tree starts for the other one)
+; Z set when both cars are fully staged and stopped (a car already out, timed
+; out or rolled through the beams, counts as ready: the tree starts for the other)
 both_ready:
     ldx #1
 @l: lda car_dq,x
-    cmp #DQ_TIMEOUT
-    beq @ok
+    bne @ok
     lda car_flags,x
     and #F_STAGE
     beq @no
@@ -888,27 +889,55 @@ car_prerace:
 ; A car only stages creeping forward or stopped in the beams. Rolling through
 ; them in the burnout or backing up behind the line lights nothing, so the
 ; other driver (and the staging clock) never takes it for a staged car.
+; The beams are 7 in apart and a tire blocks each for 1 ft: creeping on past
+; the stage beam turns the pre-stage bulb out (deep staged; the car still counts
+; as pre-staged), and creeping past the stage beam too is a red light.
 stage_lights:
     lda car_flags,x
+    sta t2                     ; last frame's bulbs
     and #<~(F_PRESTAGE|F_STAGE)
     sta car_flags,x
+    lda #0
+    sta car_deep,x
+    lda car_flags,x
     and #(F_BEAMOUT|F_BURN)
-    bne @r
+    jne @r
     lda car_sh,x               ; faster than a creep: still rolling from the burnout
-    bne @r
+    jne @r
     lda car_rev,x
     beq @fwd
     lda car_sl,x               ; backing up and still moving
-    bne @r
+    jne @r
 @fwd:
     CMPD D_BEAM
-    bcs @r
+    bcs @thru
     CMPD D_STAGE
     bcc @pre
     lda car_flags,x
     ora #(F_PRESTAGE|F_STAGE)
     sta car_flags,x
+    CMPD D_DEEP
+    bcc @r
+    inc car_deep,x
     rts
+@thru:
+    ; crept out of the stage beam before the tree came on (from then on
+    ; check_beam_out takes it): a red light, and the car is parked
+    lda t2
+    and #F_STAGE
+    beq @r
+    lda car_rev,x
+    ora race_phase
+    ora car_dq,x
+    bne @r
+    lda #1
+    sta car_dq,x
+    lda #$80                   ; no reaction time
+    sta car_rth,x
+    lda #0
+    sta car_rtl,x
+    sta car_rtm,x
+    jmp beep_red
 @pre:
     CMPD D_PRESTAGE
     bcc @r
@@ -2131,7 +2160,12 @@ pick_msg:
 @a: lda car_flags,x
     and #F_STAGE
     beq @b
+    lda car_deep,x
+    bne @dp
     lda #5
+    rts
+@dp:
+    lda #15
     rts
 @b: lda car_flags,x
     and #F_PRESTAGE
@@ -2671,9 +2705,13 @@ draw_tree:
     sta spr_x
     sty spr_attr
     sty t6
-    ; box: pre-stage / stage bulbs
+    ; box: pre-stage / stage bulbs (deep staged: the pre-stage bulb is out)
     lda car_flags,x
     and #(F_PRESTAGE|F_STAGE)
+    ldy car_deep,x
+    beq @nd
+    and #F_STAGE
+@nd:
     clc
     adc #24
     asl a

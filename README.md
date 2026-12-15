@@ -107,6 +107,10 @@ records, not the trophy case.
    are past the beams), then hold Up to roll forward. The pre-stage bulbs light first,
    then the stage bulbs. Let go when the HUD says STAGED. If you roll too deep, back
    up with Down.
+   **Deep staging**: keep creeping after STAGED and the pre-stage bulb goes out (the
+   HUD says DEEP STAGE). The car starts closer to the beam, so it leaves it sooner:
+   a quicker reaction time, but it is going slower when the clock starts, so the ET
+   is slower. Creep on through the stage beam and it is a red light.
    The white **starting line** is painted across the track at the beams. Small orange
    **timing blocks** sit between the lanes at the start, 60, 330, 660 and 1000 ft, and
    grandstands full of fans line both sides, 20 ft back, from the start to the finish.
@@ -115,6 +119,8 @@ records, not the trophy case.
    **Auto-start rule**: once both cars are pre-staged and one is fully staged, the
    other driver has **7 seconds** to stage. The HUD flashes STAGE NOW!; after that
    the car is disqualified (TIMED OUT, red bulb) and the other car runs alone.
+   A win with the slower ET (the better light won it) is a **holeshot**: the time
+   slip says so beside the trophy.
    The first foul stands: a car that red-lights and then hits the wall is still
    shown as a red light.
 3. **Pro tree**: the tree stands in the middle of the track: a black box with the

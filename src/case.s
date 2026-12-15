@@ -238,24 +238,7 @@ stats_record:
     sta dw+1
     ldx #ST_BSTREAK
     jsr st_max
-    ; holeshot: both clean, and the win came with the slower ET
-    lda car_dq
-    ora car_dq+1
-    bne @done
-    ldx #1
-    jsr car_et_ms
-    bcs @done
-    lda dw
-    sta mw
-    lda dw+1
-    sta mw+1
-    ldx #0
-    jsr car_et_ms
-    bcs @done
-    lda mw                     ; opponent's ET < ours?
-    cmp dw
-    lda mw+1
-    sbc dw+1
+    jsr holeshot
     bcs @done
     ldx #ST_HOLE
     jsr st_inc
