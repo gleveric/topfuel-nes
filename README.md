@@ -8,6 +8,8 @@ Season with NHRA points and car upgrades.
 **ROM:** `topfuel.nes` (mapper 4 / MMC3, 32 KB PRG, 256 KB CHR, battery save).
 Runs in Mesen, FCEUX, Nestopia, or anything else that supports MMC3.
 
+**Android:** `android/` packs the ROM into an APK with touch controls. See `android/README.md`.
+
 ## Controls
 
 | Button | Before the run | During the run |

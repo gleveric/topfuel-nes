@@ -1,0 +1,2 @@
+<resources><string name="app_name">Top Fuel 1000</string><color name="icon_back">#0B2A6B</color>
+    <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen"><item name="android:windowBackground">@android:color/black</item></style></resources>
