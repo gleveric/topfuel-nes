@@ -2,7 +2,9 @@ package com.topfuel1000.nes;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
+import android.hardware.input.InputManager;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -12,12 +14,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-public final class MainActivity extends Activity implements GameView.Listener {
+public final class MainActivity extends Activity implements GameView.Listener, InputManager.InputDeviceListener {
     private Prefs prefs;
     private Pads pads;
     private GameView view;
     private AlertDialog menu;
-    private boolean resumed, askToContinue;
+    private boolean resumed, askToContinue, padConnected;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -37,6 +39,22 @@ public final class MainActivity extends Activity implements GameView.Listener {
         getWindow().setAttributes(lp);
         setContentView(view);
         view.requestFocus();
+        ((InputManager) getSystemService(Context.INPUT_SERVICE)).registerInputDeviceListener(this, null);
+        checkControllers();
+    }
+
+    // ---- controllers coming and going
+
+    @Override public void onInputDeviceAdded(int id) { checkControllers(); }
+    @Override public void onInputDeviceChanged(int id) { checkControllers(); }
+    @Override public void onInputDeviceRemoved(int id) { checkControllers(); }
+
+    private void checkControllers() {
+        boolean now = Pads.connected();
+        if (now == padConnected) return;
+        padConnected = now;
+        view.showTouch(!now);
+        if (!now) onMenu();                      // lost mid-race (flat battery): pause
     }
 
     private byte[] readRom() {
@@ -65,6 +83,7 @@ public final class MainActivity extends Activity implements GameView.Listener {
     }
 
     @Override protected void onDestroy() {
+        ((InputManager) getSystemService(Context.INPUT_SERVICE)).unregisterInputDeviceListener(this);
         if (menu != null) menu.dismiss();
         view.destroy();
         super.onDestroy();
@@ -84,14 +103,14 @@ public final class MainActivity extends Activity implements GameView.Listener {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (pads.key(e)) {
-            if (Pads.isController(e.getSource())) view.gamepadUsed();
+            if (Pads.isController(e.getSource())) view.showTouch(false);
             return true;
         }
         return super.dispatchKeyEvent(e);
     }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
-        if (pads.motion(e)) { view.gamepadUsed(); return true; }
+        if (pads.motion(e)) { view.showTouch(false); return true; }
         return super.dispatchGenericMotionEvent(e);
     }
 
@@ -122,6 +141,13 @@ public final class MainActivity extends Activity implements GameView.Listener {
             .setItems(items, new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int which) { chosen[0] = which; }
             }).create();
+        menu.setOnKeyListener(new DialogInterface.OnKeyListener() {
+            @Override public boolean onKey(DialogInterface d, int code, KeyEvent e) {
+                if (code != KeyEvent.KEYCODE_BUTTON_START) return false;
+                if (e.getAction() == KeyEvent.ACTION_UP) d.dismiss();   // Start resumes, as on the console
+                return true;
+            }
+        });
         menu.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override public void onDismiss(DialogInterface d) {
                 menu = null;

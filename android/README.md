@@ -6,7 +6,8 @@ Android 6.0 or later. It asks for no permissions and does not use the network.
 
 ## Install
 
-Copy `TopFuel1000.apk` to the device and open it. Android asks once for permission to install
+On the device, download `TopFuel1000.apk` from the
+[releases page](https://github.com/gleveric/topfuel-nes/releases) and open it. Android asks once for permission to install
 apps from that source.
 
 ## Controls
@@ -21,10 +22,11 @@ apps from that source.
 | Start | START | Start | Enter |
 
 - **MENU** or the Back button pauses and opens the settings: sound, button size, vibration,
-  controller order, reset.
+  controller order, reset. Start on a controller resumes.
 - **Two players**: the first two controllers are players 1 and 2. With one controller, set
   "First controller plays as: player 2"; player 1 uses the touch screen. The touch buttons
-  hide when a controller is used and come back at the next touch.
+  hide when a controller is connected and come back when you touch the screen or it
+  disconnects, which also pauses the game.
 - Records, the season and the trophy case are saved like the cartridge's battery RAM. The app
   also remembers the game in progress when you leave it.
 

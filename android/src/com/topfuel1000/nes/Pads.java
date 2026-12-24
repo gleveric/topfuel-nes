@@ -27,6 +27,15 @@ final class Pads {
             || (source & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
     }
 
+    /** True if a real controller is connected; some phones list sensors as gamepads, with no A button. */
+    static boolean connected() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && isController(d.getSources()) && d.hasKeys(KeyEvent.KEYCODE_BUTTON_A)[0]) return true;
+        }
+        return false;
+    }
+
     private int playerOf(int device, boolean controller) {
         if (!controller) return 0;
         // forget controllers that were unplugged, so a reconnected one gets its place back

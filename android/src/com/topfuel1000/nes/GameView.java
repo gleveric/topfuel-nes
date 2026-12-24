@@ -55,6 +55,9 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Chor
         paint.setFilterBitmap(false);
         setKeepScreenOn(true);
         setFocusable(true);
+        // Android 8+ tints the focused view when a controller is used, which would wash out the picture
+        try { android.view.View.class.getMethod("setDefaultFocusHighlightEnabled", boolean.class).invoke(this, false); }
+        catch (Exception e) { /* older Android: no tint */ }
         getHolder().addCallback(this);
         thread = new HandlerThread("game", android.os.Process.THREAD_PRIORITY_DISPLAY);
         thread.start();
@@ -101,8 +104,9 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Chor
         redraw();
     }
 
-    void gamepadUsed() {
-        if (showTouch) { showTouch = false; redraw(); }
+    /** Hides the touch buttons while a controller is in use. Touching the screen brings them back. */
+    void showTouch(boolean show) {
+        if (showTouch != show) { showTouch = show; redraw(); }
     }
 
     private void redraw() { game.post(new Runnable() { @Override public void run() { draw(); } }); }
