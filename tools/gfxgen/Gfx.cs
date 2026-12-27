@@ -687,13 +687,15 @@ static class Gfx
             return im;
         }
         { var im = Pole(new[] { 2, 7, 12 }, false); PutSprite16(31, (x, y) => im[x, y]); }
-        for (int v = 0; v < 3; v++)
-        {   // 32 none lit, 33 green (top) lit, 34 red (bottom) lit - red is drawn with the red car palette
+        for (int v = 0; v < 2; v++)
+        {   // 32 none lit, 33 green (top) lit
             var im = NewImg();
             Bulb5(im, 3, 3, v == 1); Arm(im, 3, 6, 7);
-            Bulb5(im, 3, 10, v == 2); Arm(im, 10, 6, 7);
+            Bulb5(im, 3, 10, false); Arm(im, 10, 6, 7);
             PutSprite16(32 + v, (x, y) => im[x, y]);
         }
+        // 34: only the red (bottom) lens, drawn in front of 32 with sprite palette 7 (3 = red)
+        PutSprite16(34, (x, y) => Math.Abs(x - 3) <= 1 && Math.Abs(y - 10) <= 1 ? 3 : 0);
         { var im = Pole(new[] { 3, 10 }, true); PutSprite16(35, (x, y) => im[x, y]); }
         // chute 37,38,39
         for (int c = 0; c < 3; c++) { int cc = c; PutSprite16(37 + c, (x, y) => FxColor(ChuteArt[y][cc * 8 + x])); }

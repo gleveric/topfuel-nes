@@ -52,7 +52,7 @@ emu.addEventCallback(function()
     if t == 20 then
       shot("points" .. cnt("points"))
       local s = {}
-      for i = 0, 19 do s[#s+1] = tostring(pts(i)) end
+      for i = 0, 20 do s[#s+1] = tostring(pts(i)) end
       log:write("  points: " .. table.concat(s, " ") .. "\n")
     end
     if t == 40 then input.start = true end

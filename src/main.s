@@ -47,8 +47,11 @@ ST_SFINAL = 10                 ; season: champion / season over
 ST_SCONT  = 11                 ; season: continue or start a new one
 ST_CASE   = 12                 ; trophy case and career stats
 
-NE_FIELD  = 20                 ; drivers at a national event
-NE_ME     = 19                 ; the player's driver number
+NE_FIELD  = 21                 ; drivers at a national event
+NE_RIVAL  = 19                 ; the one of K. SATENSTEIN and S. SMITH not picked
+NE_ME     = 20                 ; the player's driver number
+ROW_SAT   = 19                 ; rows of the name tables: K. SATENSTEIN
+ROW_SMITH = 20                 ; and S. SMITH
 BK_FLAG   = 80                 ; waving flag frames: 80 + 4k (R0), 82 + 4k (R1)
 
 NAME_LEN  = 10
@@ -251,18 +254,19 @@ winner:     .res 1
 paused:     .res 1
 hud_skip:   .res 1
 snd_timer:  .res 1
-; ---- season (sea_ev .. up_avail is saved to battery RAM as one block)
+; ---- season (sea_ev .. ne_pick is saved to battery RAM as one block)
 sea_ev:     .res 1             ; next event 0..4 (5 = season over)
-pts_lo:     .res 20            ; season points per driver
-pts_hi:     .res 20
+pts_lo:     .res NE_FIELD      ; season points per driver
+pts_hi:     .res NE_FIELD
 up_lvl:     .res 3             ; upgrades owned: tires, engine, chassis (0..3)
 up_avail:   .res 1             ; upgrades waiting to be fitted
-SEA_BYTES = up_avail + 1 - sea_ev
-rw:         .res 20            ; round wins at this event
-ss_lo:      .res 20            ; this qualifying session's ET per driver
-ss_hi:      .res 20
+ne_pick:    .res 1             ; driver picked: 0 K. SATENSTEIN, 1 S. SMITH
+SEA_BYTES = ne_pick + 1 - sea_ev
+rw:         .res NE_FIELD      ; round wins at this event
+ss_lo:      .res NE_FIELD      ; this qualifying session's ET per driver
+ss_hi:      .res NE_FIELD
 sea_pts0:   .res 2             ; player's points before this event
-sea_order:  .res 20            ; points standings
+sea_order:  .res NE_FIELD      ; points standings
 sea_sel:    .res 1             ; shop cursor
 sea_bonus:  .res 1             ; upgrades the sponsor just gave
 sea_direct: .res 1             ; shop drawing: 1 = PPU off, 0 = VRAM queue
@@ -319,9 +323,9 @@ sv_name1:   .res NAME_LEN
 sv_name2:   .res NAME_LEN
 sv_sum:     .res 1
 SV_SIZE = sv_sum - sv_magic
-sv_sea_magic: .res 4           ; season in progress
-sv_sea:     .res 45
-sv_sea_sum: .res 1
+sv_old_magic: .res 4           ; season saved by a version with 20 drivers (sea_boot
+sv_old:     .res 45            ; converts it); kept so that the stats stay where they are
+sv_old_sum: .res 1
 ; career stats and trophies of Driver 1 (case.s); st_runs .. st_champ are summed
 st_magic:   .res 4
 st_runs:    .res 2             ; every run to the time slip
@@ -346,6 +350,10 @@ st_evw:     .res 5             ; season event wins, by event
 st_new:     .res 1             ; national event wins (National Event mode)
 st_champ:   .res 1             ; season championships
 st_sum:     .res 1
+sv_sea_magic: .res 4           ; season in progress
+sv_sea:     .res SEA_BYTES
+sv_sea_sum: .res 1
+sv_pick:    .res 1             ; driver picked on the title screen
 
 ; ---------------------------------------------------------------------
 .segment "CODE"
@@ -429,6 +437,7 @@ reset:
     jsr apu_init
     jsr load_save
     jsr st_check
+    jsr sea_boot
     lda #1
     sta num_players
     sta difficulty

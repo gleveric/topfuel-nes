@@ -56,7 +56,7 @@ emu.addEventCallback(function()
     if t == 20 then local k = cnt("slip"); shot("slip" .. k); log:write("  dq=" .. rd(A.dq) .. "," .. rd(A.dq+1) .. " winner=" .. rd(A.win) .. "\n") end
     if t == 40 then input.start = true end
   elseif gs == 4 then
-    if t == 5 and rd(A.sess) == 3 then for i = 0, 18 do emu.write(0x%ne_best_lo% + i, 0xB8, emu.memType.nesMemory); emu.write(0x%ne_best_hi% + i, 0x0B, emu.memType.nesMemory) end end
+    if t == 5 and rd(A.sess) == 3 then for i = 0, 19 do emu.write(0x%ne_best_lo% + i, 0xB8, emu.memType.nesMemory); emu.write(0x%ne_best_hi% + i, 0x0B, emu.memType.nesMemory) end end
     if t == 20 then shot("stand" .. cnt("stand")) end
     if t == 40 then input.start = true end
   elseif gs == 5 then

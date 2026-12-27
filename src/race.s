@@ -66,6 +66,7 @@ race_init:
     lda #>race_pal
     sta ptr+1
     jsr load_palette
+    jsr car_colors
     ldx #1
 @car:
     jsr car_reset
@@ -2738,10 +2739,20 @@ draw_tree:
     ldy #(33*2+1)
     bne @bt
 @red:
-    lda t6                     ; red bulb uses the red car palette (no. 0)
+    lda #(34*2+1)              ; red lens in front of the dark bulbs, palette 3
+    sta spr_tile               ; (the tree's own palette has no red)
+    lda t6
     and #$40
-    sta t6
-    ldy #(34*2+1)
+    ora #3
+    sta spr_attr
+    lda hz
+    clc
+    adc #2
+    sta spr_y
+    jsr put_spr
+    lda t6
+    sta spr_attr
+    ldy #(32*2+1)
 @bt:
     pla
     tax

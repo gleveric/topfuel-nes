@@ -31,7 +31,7 @@ sea_frames:
     .word shop_frame-1, event_frame-1, sea_stand_frame-1, sfinal_frame-1, scont_frame-1, case_frame-1
 
 ; ---------------------------------------------------------------------
-;  battery save of sea_ev .. up_avail
+;  battery save of sea_ev .. ne_pick
 ; ---------------------------------------------------------------------
 sea_calc_sum:
     lda #$3C
@@ -92,7 +92,62 @@ sea_clear:
     sta sv_sea_magic
     rts
 
-sea_magic_str: .byte "SEAS"
+sea_magic_str: .byte "SEA2"
+sea_old_str:   .byte "SEAS"
+
+; power on: the driver picked last time, and a season saved by a version with 20
+; drivers (0-18, the player 19) carries on with the new one at 0 points
+OLD_FIELD = 20
+OLD_BYTES = 1 + 2*OLD_FIELD + 4
+sea_boot:
+    ldx #3
+@m: lda sv_old_magic,x
+    cmp sea_old_str,x
+    bne @pick
+    dex
+    bpl @m
+    lda #$3C
+    ldx #0
+@s: clc
+    adc sv_old,x
+    eor #$5A
+    inx
+    cpx #OLD_BYTES
+    bne @s
+    cmp sv_old_sum
+    bne @pick
+    ldx #OLD_FIELD-2
+@p: lda sv_old+1,x
+    sta pts_lo,x
+    lda sv_old+1+OLD_FIELD,x
+    sta pts_hi,x
+    dex
+    bpl @p
+    lda sv_old+OLD_FIELD
+    sta pts_lo+NE_ME
+    lda sv_old+2*OLD_FIELD
+    sta pts_hi+NE_ME
+    lda #0
+    sta pts_lo+NE_RIVAL
+    sta pts_hi+NE_RIVAL
+    sta ne_pick
+    sta sv_old_magic
+    ldx #3                     ; up_lvl, up_avail
+@u: lda sv_old+1+2*OLD_FIELD,x
+    sta up_lvl,x
+    dex
+    bpl @u
+    lda sv_old
+    sta sea_ev
+    jsr sea_save
+@pick:
+    lda sv_pick
+    cmp #1
+    beq @one
+    lda #0
+@one:
+    sta ne_pick
+    rts
 
 ; ---------------------------------------------------------------------
 ;  start from the title menu
@@ -250,9 +305,14 @@ set_perf:
     jsr @x6
     sta car_pen_hi
     lda ne_opp                 ; computer: lower-ranked drivers are slower
+    cmp #NE_RIVAL
+    bne @rk
+    lda #10                    ; NE_RIVAL: mid-field, as in drv_skill
+@rk:
+    sta t0
     lsr a
     clc
-    adc ne_opp
+    adc t0
     sta car_pen_lo+1
     sta car_pen_hi+1
 @r: rts
@@ -411,7 +471,7 @@ sea_sort:
     bne @o
     rts
 
-; A = player's place in the points (1..20)
+; A = player's place in the points (1..21)
 sea_mypos:
     jsr sea_sort
     ldx #0
@@ -530,6 +590,15 @@ scont_init:
     jsr ev_name_ptr
     lda #13
     jsr print_ctr
+    lda #15                    ; the season's driver
+    sta t2
+    lda #10
+    sta t3
+    lda sv_sea+SEA_BYTES-1
+    clc
+    adc #ROW_SAT
+    tax
+    jsr print_row
     PCTR 18, str_s_cont
     PCTR 20, str_s_new
     lda #ST_SCONT
@@ -808,7 +877,7 @@ sea_stand_init:
     stx cur
     txa
     clc
-    adc #4
+    adc #3
     sta t2
     inx
     ldy #1

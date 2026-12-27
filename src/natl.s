@@ -1,7 +1,8 @@
 ; =====================================================================
-;  National Event: 4 qualifying sessions for a 20-car field, the quickest
+;  National Event: 4 qualifying sessions for a 21-car field, the quickest
 ;  16 race a 4-round elimination ladder (1 vs 16, 2 vs 15 ...).
-;  The player always drives car NE_ME (K. SATENSTEIN).
+;  The player drives car NE_ME: K. SATENSTEIN or S. SMITH (ne_pick). The other
+;  one is car NE_RIVAL, driven by the computer like the rest of the field.
 ; =====================================================================
 
 ; ---- names on the race HUD / time slip for this race
@@ -31,6 +32,7 @@ setup_names:
 ; copy short name of driver A into drv_name1+Y (Y = 0 or NAME_LEN)
 copy_short:
     tax
+    jsr name_row
     lda drv_short_lo,x
     sta ptr
     lda drv_short_hi,x
@@ -46,6 +48,119 @@ copy_short:
     iny
     cpy #NAME_LEN
     bne @l
+    rts
+
+; X = driver number -> X = row in the name tables (Y kept)
+name_row:
+    cpx #NE_RIVAL
+    bcc @r
+    lda ne_pick                ; S. SMITH picked: the rows are in this order
+    bne @r
+    txa
+    eor #ROW_SAT ^ ROW_SMITH   ; else the two change places
+    tax
+@r: rts
+
+; ---- car colours: a driver called SATENSTEIN or S. SMITH brings their own car,
+; anybody else gets the red (left lane) or blue (right lane) one
+car_colors:
+    lda #1
+    sta t1                     ; car
+@car:
+    lda #1
+    sta t2                     ; 0 K. SATENSTEIN, 1 S. SMITH
+@who:
+    ldx t2
+    lda drv_short_lo+ROW_SAT,x
+    sta ptr
+    lda drv_short_hi+ROW_SAT,x
+    sta ptr+1
+    ldx #NAME_LEN-1
+    lda t1
+    beq @p1
+    ldx #2*NAME_LEN-1
+@p1:
+    ldy #NAME_LEN-1
+@c: lda (ptr),y
+    cmp drv_name1,x
+    bne @no
+    dex
+    dey
+    bpl @c
+    lda t1
+    asl a
+    asl a
+    tay
+    ldx t2
+    lda liv_body,x
+    sta pal_buf+18,y
+    lda liv_trim,x
+    sta pal_buf+19,y
+    jmp @nx
+@no:
+    dec t2
+    bpl @who
+@nx:
+    dec t1
+    bpl @car
+    rts
+
+; ---- title screen: the DRIVER 1 / DRIVER 2 rows pick a driver. Carry set if done.
+; national event, season: any of LEFT, RIGHT, A on DRIVER 1 swaps the two drivers.
+; single race: LEFT / RIGHT on either (A enters any name)
+title_pick:
+    lda menu_sel
+    cmp #4
+    beq @a
+    cmp #5
+    bne @no
+    lda game_mode
+    bne @no
+@a: lda game_mode
+    beq @single
+    lda ne_pick
+    eor #1
+    sta ne_pick
+    sta sv_pick
+    sec
+    rts
+@single:
+    lda t0
+    and #(BTN_LEFT|BTN_RIGHT)
+    beq @no
+    ldy #NAME_LEN-1
+    lda menu_sel
+    cmp #4
+    beq @n1
+    ldy #2*NAME_LEN-1
+@n1:
+    sty t1
+    ldx #NAME_LEN-1            ; SATENSTEIN there now: S. SMITH, else SATENSTEIN
+@c: lda drv_short+ROW_SAT*NAME_LEN,x
+    cmp name1,y
+    bne @sat
+    dey
+    dex
+    bpl @c
+    ldx #2*NAME_LEN-1          ; (S. SMITH is the next row)
+    bne @put
+@sat:
+    ldx #NAME_LEN-1
+@put:
+    ldy t1
+    lda #NAME_LEN
+    sta t2
+@l: lda drv_short+ROW_SAT*NAME_LEN,x
+    sta name1,y
+    dey
+    dex
+    dec t2
+    bne @l
+    jsr write_save
+    sec
+    rts
+@no:
+    clc
     rts
 
 ; ---- start a national event
@@ -67,7 +182,7 @@ ne_start:
     jsr ne_sort
     jmp stand_init             ; order screen first: START races, SELECT skips
 
-; random opponent 0..18
+; random opponent 0..19
 ne_pick_opp:
     jsr rand
     and #31
@@ -468,6 +583,8 @@ tro_tile: .byte 81, 83, 85, 87, 89, 91
 ; driver A's full name (13 chars) at row t2, column t3
 print_full:
     tax
+    jsr name_row
+print_row:                     ; X = row in the name table
     lda drv_full_lo,x
     sta ptr2
     lda drv_full_hi,x
@@ -595,7 +712,7 @@ stand_init:
     inx
     cpx #NE_FIELD
     bne @row
-    PRINT 2, 20, str_bump
+    PRINT 2, 19, str_bump
     ; message
     lda ne_sess
     cmp #4
@@ -642,7 +759,7 @@ stand_init:
     jmp ppu_on
 
 stand_row:
-    .byte 4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19, 21,22,23,24
+    .byte 3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18, 20,21,22,23,24
 
 stand_frame:
     lda pad_new
@@ -652,7 +769,7 @@ stand_frame:
     cmp #4
     bcs @nosk
     lda #$FF                   ; skip this session: no run for the player,
-    sta ne_opp                 ; the other 19 drivers make theirs
+    sta ne_opp                 ; the other 20 drivers make theirs
     jsr ses_begin
     jsr ne_sim_field
     jsr ses_bonus

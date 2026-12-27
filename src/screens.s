@@ -374,6 +374,9 @@ title_frame:
     sta difficulty
     beq @dirty
 @i3:
+    jsr title_pick
+    bcs @dirty
+    lda menu_sel
     ldx t0
     cpx #BTN_A
     bne @draw
@@ -489,12 +492,25 @@ title_frame:
     lda diff_strs+1,y
     sta ptr+1
     jsr vq_str
-    ; names
-    ldx #NAME_LEN-1
+    ; names (national event, season: the driver picked)
+    lda #<name1
+    sta ptr
+    lda #>name1
+    sta ptr+1
+    lda game_mode
+    beq @nm
+    ldx #NE_ME
+    jsr name_row
+    lda drv_short_lo,x
+    sta ptr
+    lda drv_short_hi,x
+    sta ptr+1
+@nm:
+    ldy #NAME_LEN-1
 @n1:
-    lda name1,x
-    sta txt,x
-    dex
+    lda (ptr),y
+    sta txt,y
+    dey
     bpl @n1
     NTADDR 20, 19
     lda #NAME_LEN

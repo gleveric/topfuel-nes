@@ -27,11 +27,12 @@ Runs in Mesen, FCEUX, Nestopia, or anything else that supports MMC3.
 Pick **MODE** on the title screen.
 
 - **Single race**: one race, 1 player against the computer or 2 players.
-- **National event** (1 player): you drive K. Satenstein against a 20-car field made
-  of the top 19 drivers in the 2026 NHRA Top Fuel points standings.
+- **National event** (1 player): you drive K. Satenstein or S. Smith (see Drivers below)
+  against a 21-car field: the top 19 drivers in the 2026 NHRA Top Fuel points standings
+  and whichever of the two you did not pick.
   - **Qualifying**: 4 sessions. Each one is a real run against one of the field; the
-    other 18 drivers' runs are simulated. Your quickest ET counts. After every run
-    you see the time slip, then the qualifying order for all 20 drivers.
+    other 19 drivers' runs are simulated. Your quickest ET counts. After every run
+    you see the time slip, then the qualifying order for all 21 drivers.
     On the qualifying order screen, START runs the next session and **SELECT skips**
     it: you get no time for that session while the rest of the field makes its runs.
   - Only the **top 16** make the field. Miss the cut and it is game over. The bump
@@ -43,7 +44,7 @@ Pick **MODE** on the title screen.
     win all 4 rounds to be **Event Champion**.
   - Records set during the event are signed with your driver's name automatically.
 
-- **Season** (1 player): you drive K. Satenstein through five national events:
+- **Season** (1 player): you drive K. Satenstein or S. Smith through five national events:
   1. NHRA Gatornationals, Gainesville, FL
   2. NHRA New England Nationals, Epping, NH
   3. NHRA Brainerd Nationals, Brainerd, MN
@@ -77,6 +78,17 @@ Pick **MODE** on the title screen.
 
 Win a race and a trophy appears next to your column on the time slip while a short
 victory fanfare plays. Win the event and it plays again on the champion screen.
+
+### Drivers
+
+K. Satenstein has a red and white car, S. Smith a black, orange and gold one.
+
+- **National event and season**: LEFT, RIGHT or A on **DRIVER 1** picks one of them. The
+  other is in the field, driven by the computer, and qualifies around the middle of it.
+  The pick is remembered; a season keeps the driver it was started with.
+- **Single race**: LEFT or RIGHT on **DRIVER 1** or **DRIVER 2** puts one of them in that
+  lane, and A enters any name you like. Other names get the red car on the left and the
+  blue one on the right.
 
 ### Trophy Case
 
@@ -179,7 +191,7 @@ if you only want to play. It regenerates `build/chr.bin`, `src/gen/*` and
 
 `tools/test/run.ps1 [-Script race.lua]` (also `ne.lua`, `skip.lua`, `champ.lua` and
 `dnq.lua` for the National Event, `season.lua`, `schamp.lua` and `scont.lua` for the
-Season, `snd.lua` for the engine sound, `crashfin.lua` for a crash after the finish) plays the game headless in Mesen 2 using
+Season, `smith.lua` for S. Smith, `snd.lua` for the engine sound, `crashfin.lua` for a crash after the finish) plays the game headless in Mesen 2 using
 Lua scripts and saves screenshots to `build/shots/`.
 
 ## Source layout

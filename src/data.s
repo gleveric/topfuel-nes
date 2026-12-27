@@ -6,6 +6,9 @@ race_pal:
     ; backdrop = grass; HUD colour 3 = black; sky (and grandstands): navy, white, blue
     .byte $1A,$00,$10,$30, $1A,$30,$2A,$0F, $1A,$30,$2A,$0F, $1A,$01,$30,$21
     .byte $1A,$0F,$16,$30, $0F,$0F,$12,$30, $0F,$0F,$28,$30, $0F,$30,$27,$16
+; car colours (black, body, trim) that go with a name: K. SATENSTEIN, S. SMITH
+liv_body: .byte $16, $27
+liv_trim: .byte $30, $28
 menu_pal:
     .byte $0F,$30,$16,$28, $0F,$10,$28,$30, $0F,$2A,$28,$30, $0F,$00,$10,$30
     .byte $0F,$0F,$16,$30, $0F,$0F,$12,$30, $0F,$07,$28,$38, $0F,$30,$27,$16
@@ -187,34 +190,37 @@ DEF_ET  = 3623                 ; 3.623 s  (NHRA Top Fuel national record)
 DEF_MPH = 34696                ; 346.96 mph
 sv_magic_str:.byte "TF10"
 
-; ---- national event field: 2026 NHRA Top Fuel points standings 1-19,
-; plus the player's driver (no. 30 in the standings)
+; ---- national event field: 2026 NHRA Top Fuel points standings 1-19, then the
+; two drivers to pick from. The one picked is number NE_ME, the other NE_RIVAL:
+; name_row turns a driver number into a row of these tables.
 drv_short:
     .byte "LANGDON   ", "KALITTA   ", "PRUETT    ", "BROWN     ", "STEWART   "
     .byte "GORDON    ", "TORRENCE  ", "ASHLEY    ", "SMITH     ", "HART      "
     .byte "MILLICAN  ", "SCHUMACHER", "REED      ", "MASSEY    ", "SALINAS   "
     .byte "FERRE     ", "MERCIER   ", "TATUM     ", "FARLEY    ", "SATENSTEIN"
+    .byte "S. SMITH  "
 drv_full:
     .byte "S. LANGDON   ", "D. KALITTA   ", "L. PRUETT    ", "A. BROWN     "
     .byte "T. STEWART   ", "M. GORDON    ", "B. TORRENCE  ", "J. ASHLEY    "
     .byte "W. SMITH     ", "J. HART      ", "C. MILLICAN  ", "T. SCHUMACHER"
     .byte "S. REED      ", "S. MASSEY    ", "J. SALINAS   ", "C. FERRE     "
     .byte "D. MERCIER   ", "T. TATUM III ", "S. FARLEY    ", "K. SATENSTEIN"
-drv_short_lo: .repeat 20, I
+    .byte "S. SMITH     "
+drv_short_lo: .repeat NE_FIELD, I
     .byte <(drv_short + I*10)
     .endrepeat
-drv_short_hi: .repeat 20, I
+drv_short_hi: .repeat NE_FIELD, I
     .byte >(drv_short + I*10)
     .endrepeat
-drv_full_lo: .repeat 20, I
+drv_full_lo: .repeat NE_FIELD, I
     .byte <(drv_full + I*13)
     .endrepeat
-drv_full_hi: .repeat 20, I
+drv_full_hi: .repeat NE_FIELD, I
     .byte >(drv_full + I*13)
     .endrepeat
 ; simulated runs: ms added to the base ET by points position
-; 16th place (the bump spot) lands around 3.80 s
-drv_skill:   .byte 0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,0
+; 16th place (the bump spot) lands around 3.80 s; NE_RIVAL runs mid-field
+drv_skill:   .byte 0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,100,0
 sim_base_lo: .byte <3700, <3650, <3610
 sim_base_hi: .byte >3700, >3650, >3610
 ; ladder slots by qualifying position: 1-16, 8-9, 4-13, 5-12, 2-15, 7-10, 3-14, 6-11

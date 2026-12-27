@@ -52,10 +52,10 @@ emu.addEventCallback(function()
     if t == 20 then
       shot("points" .. cnt("points"))
       local s = {}
-      for i = 0, 19 do s[#s+1] = tostring(pts(i)) end
+      for i = 0, 20 do s[#s+1] = tostring(pts(i)) end
       log:write("  points: " .. table.concat(s, " ") .. "\n")
     end
-    if t == 30 and rd(A.ev) == 5 then emu.write(A.phi + 19, 10, emu.memType.nesMemory) end
+    if t == 30 and rd(A.ev) == 5 then emu.write(A.phi + 20, 10, emu.memType.nesMemory) end
     if t == 40 then input.start = true end
   elseif gs == 2 then
     local rp = rd(A.rp)
